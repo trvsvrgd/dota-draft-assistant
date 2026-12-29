@@ -415,3 +415,40 @@ def test_real_draft_banner_guild_tags_truncation_and_slot_alignment(tmp_path: Pa
     assert dire_draft.locked_allied_heroes() == []
 
 
+def test_tarvish_alias_and_thin_patch_pool_blending(tmp_path: Path) -> None:
+    from src.data_provider import blend_thin_active_patch_pool
+
+    provider = DataProvider(data_dir=tmp_path)
+    scanner = ScreenScanner(cache_dir=tmp_path / "cache")
+    try:
+        m = scanner.match_player_name("Tarvish [AOM]", provider.players)
+        assert m is not None
+        assert m[0].account_id == 69131618
+        assert m[0].slot_id == 1
+
+        # Thin active-patch pool (1 hero, 2 games) softly blends prior-patch heroes
+        thin_active = {
+            "Witch Doctor": PlayerHeroStat("Witch Doctor", games=2, wins=1, patch_games=2, patch_wins=1)
+        }
+        prior = {
+            "Witch Doctor": PlayerHeroStat("Witch Doctor", games=36, wins=21, patch_games=36, patch_wins=21),
+            "Shadow Shaman": PlayerHeroStat("Shadow Shaman", games=18, wins=9, patch_games=18, patch_wins=9),
+            "Lion": PlayerHeroStat("Lion", games=12, wins=5, patch_games=12, patch_wins=5),
+        }
+        blended = blend_thin_active_patch_pool(thin_active, prior)
+        assert "Witch Doctor" in blended and blended["Witch Doctor"].patch_games == 2
+        assert "Shadow Shaman" in blended and blended["Shadow Shaman"].patch_games == 6
+        assert "Lion" in blended and blended["Lion"].patch_games == 5
+
+        # Rich active-patch pool (>=8 games AND >=3 heroes) stays strictly untouched
+        rich_active = {
+            "Huskar": PlayerHeroStat("Huskar", games=10, wins=6, patch_games=10, patch_wins=6),
+            "Sniper": PlayerHeroStat("Sniper", games=8, wins=5, patch_games=8, patch_wins=5),
+            "Viper": PlayerHeroStat("Viper", games=6, wins=4, patch_games=6, patch_wins=4),
+        }
+        kept = blend_thin_active_patch_pool(rich_active, prior)
+        assert set(kept.keys()) == {"Huskar", "Sniper", "Viper"}
+    finally:
+        scanner.close()
+
+

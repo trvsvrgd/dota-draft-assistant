@@ -175,8 +175,8 @@ class RecommendationEngine:
         role_bonus = 8.0 if position in player.preferred_roles else -4.0
 
         if not stat or stat.patch_games <= 0:
-            # Not in this player's Active-Patch Turbo hero pool
-            return 0.0, 0, 0.0, 0, 0.0, ["Outside player's active-patch pool"]
+            # Not in this player's Active-Patch Turbo hero pool (shown only on exhausted-pool fallback)
+            return 35.0, 0, 0.0, 0, 0.0, ["Flex Fallback (comfort pool unavailable)"]
 
         p_games = stat.patch_games
         p_wins = stat.patch_wins
@@ -385,8 +385,8 @@ class RecommendationEngine:
             )
 
             if not is_in_player_pool:
-                # Heavy penalty so unplayed heroes never outrank a player's true comfort pool
-                total = max(5.0, total - 35.0)
+                # Calibrated fallback penalty (in-pool picks are always returned first)
+                total = max(5.0, total - 12.0)
 
             reasons: List[str] = []
             reasons.extend(comfort_reasons)

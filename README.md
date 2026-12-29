@@ -35,6 +35,8 @@ The tool comes pre-configured and synced with your 9 fixed players:
 | `python main.py --demo` | Run multi-step terminal draft simulation with live millisecond telemetry. |
 | `python main.py --demo --debug-vision` | Also save annotated ROI overlay PNGs to `data/cache/debug_vision/`. |
 | `python main.py --demo --record [dir]` | Record deduplicated golden keyframes + `telemetry.jsonl` + `manifest.json`. |
+| `python main.py --record-live [dir]` | Record deduplicated keyframes directly from a live Dota 2 draft window (hard capped at 400 frames). |
+| `python main.py --replay <dir>` | Replay a recorded draft directory through `ReplayVerifier` and report precision/recall, flickers, and latency. |
 | `python main.py --sync-portraits` | Download missing official Dota 2 hero portraits from Valve CDN into `data/cache/hero_portraits/`. |
 | `python main.py --backtest [--max-matches N]` | Replay historical Turbo drafts and evaluate scoring weights (hard capped at 200 matches / 125 grid steps). |
 | `python main.py --verify-live [--offline-fallback]` | Run diagnostic check against a live Dota 2 Custom Practice Lobby (Turbo Mode). |
@@ -54,8 +56,12 @@ The tool comes pre-configured and synced with your 9 fixed players:
 5. Review the diagnostic PASS/FAIL table (window bbox, resolution/aspect ratio, detected side, matched friends per slot, portraits/hovers, visual bans, and per-stage millisecond timings) and inspect `data/cache/debug_vision/live_verify.png`.
 
 To record a real match draft for offline replay debugging:
-- Click **`Record Draft`** in the GUI top bar (capped at `400` deduplicated keyframes), or run with `--record <output_dir>`.
-- Replay directories store `frame_XXXX.png`, `telemetry.jsonl`, `manifest.json`, and a `ground_truth.json` template verified by `src/replay_verifier.py`.
+- Click **`Record Draft`** in the GUI top bar (auto-starts Live Scan if idle, shows live `Stop Recording (N frames)` counter, warns if `0` frames were saved, and caps at `400` deduplicated keyframes), or run `python main.py --record-live <output_dir> --debug-vision`.
+- Replay directories store `frame_XXXX.png`, `telemetry.jsonl`, `manifest.json` (with `portrait_source`), and a `ground_truth.json` template verified by `python main.py --replay <output_dir>`.
+
+**`21:9` Ultrawide (`3440x1440`) & Real Dota 2 Calibration:**
+- Automatically detects Dota 2's centered `16:9` HUD inside `21:9`/`32:9` monitors with `h`-scaled ROI math, fast Win32 `BitBlt` capture, and non-draft lobby gating (`Draft Screen Detected: YES/NO`).
+- Affine de-skews slanted top-bar parallelogram portraits with per-slot `TOP` (locked) / `BOT` (hovered/unpicked) bar classification and detects pre-draft `"Hero Banned"` card stamps using autocontrasted title OCR with thumbnail caching.
 
 ---
 

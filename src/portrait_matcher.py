@@ -205,12 +205,22 @@ class HeroPortraitMatcher:
     HOVER_SAT_RATIO_THRESHOLD = 0.62
     HOVER_LUM_RATIO_THRESHOLD = 0.74
     HOVER_MEAN_SAT_FLOOR = 28.0
+    # Calibrated thresholds for real Dota 2 slanted parallelogram portraits (3440x1440 verified)
+    REAL_LOCKED_SCORE_THRESHOLD = 0.44
+    REAL_HOVER_SCORE_THRESHOLD = 0.42
+    REAL_HOVER_LUM_STD_FLOOR = 7.5
 
-    def __init__(self, cache_dir: Optional[Path] = None) -> None:
+    def __init__(
+        self,
+        cache_dir: Optional[Path] = None,
+        force_procedural: bool = False,
+    ) -> None:
         base_dir = Path(__file__).resolve().parent.parent
         self.cache_dir = cache_dir or (base_dir / "data" / "cache")
         self.portraits_dir = self.cache_dir / "hero_portraits"
         self.portraits_dir.mkdir(parents=True, exist_ok=True)
+        self.force_procedural = bool(force_procedural)
+        self._cdn_portraits_loaded: int = 0
 
         self._hero_names: List[str] = []
         self._hero_ids: List[int] = []
@@ -221,6 +231,10 @@ class HeroPortraitMatcher:
         self._ref_lum: np.ndarray = np.zeros((0,), dtype=np.float32)
 
         self.rebuild_index()
+
+    @property
+    def uses_cdn_portraits(self) -> bool:
+        return (not self.force_procedural) and (self._cdn_portraits_loaded > 0)
 
     def _portrait_path(self, hero_id: int) -> Path:
         return self.portraits_dir / f"{hero_id}.png"
@@ -337,7 +351,7 @@ class HeroPortraitMatcher:
             info = HERO_BY_NAME.get(hero_name)
             hid = int(info["id"]) if info else abs(hash(hero_name)) % 1000
             p_path = self._portrait_path(hid)
-            if p_path.exists() and p_path.stat().st_size > 200:
+            if (not self.force_procedural) and p_path.exists() and p_path.stat().st_size > 200:
                 try:
                     base = Image.open(p_path).convert("RGB")
                 except Exception:
@@ -358,14 +372,17 @@ class HeroPortraitMatcher:
         ref_sats: List[float] = []
         ref_lums: List[float] = []
 
+        self._cdn_portraits_loaded = 0
+        self._template_images.clear()
         for hero in HERO_DATABASE:
             hid = int(hero["id"])
             hname = hero["name"]
             p_path = self._portrait_path(hid)
             img: Optional[Image.Image] = None
-            if p_path.exists() and p_path.stat().st_size > 200:
+            if (not self.force_procedural) and p_path.exists() and p_path.stat().st_size > 200:
                 try:
                     img = Image.open(p_path).convert("RGB")
+                    self._cdn_portraits_loaded += 1
                 except Exception:
                     img = None
             if img is None:
@@ -390,15 +407,149 @@ class HeroPortraitMatcher:
             self._ref_sat = np.array(ref_sats, dtype=np.float32)
             self._ref_lum = np.array(ref_lums, dtype=np.float32)
 
+    @staticmethod
+    def _deskew_parallelogram(
+        band_rgb: Image.Image,
+        x0_top: float,
+        x1_top: float,
+        y0: int,
+        y1: int,
+        shear_px: float,
+    ) -> Image.Image:
+        """Extracts a slanted Dota 2 top-bar parallelogram portrait into an upright rectangle.
+        At top edge y=y0, left edge is x0_top; at bottom edge y=y1, left edge is x0_top + shear_px."""
+        w_slot = max(8, int(round(x1_top - x0_top)))
+        h_slot = max(8, int(round(y1 - y0)))
+        slope = float(shear_px) / max(1.0, float(h_slot))
+        return band_rgb.transform(
+            (w_slot, h_slot),
+            Image.Transform.AFFINE,
+            (1.0, slope, float(x0_top), 0.0, 1.0, float(y0)),
+            resample=Image.Resampling.BILINEAR,
+        )
+
+    def _match_top_bar_slanted(
+        self,
+        image: Image.Image,
+        geometry: Dict[str, Any],
+    ) -> Dict[str, List[PortraitSlotDetection]]:
+        """De-skewed matcher for real Dota 2 top-bar portraits with per-slot TOP/BOT bar detection."""
+        result: Dict[str, List[PortraitSlotDetection]] = {"Radiant": [], "Dire": []}
+        w = int(geometry["width"])
+        h = int(geometry["height"])
+        shear_px = float(geometry.get("shear_px", 0.0))
+        locked_y0 = max(0, int(geometry.get("locked_portrait_y0", int(round(0.0056 * h)))))
+        locked_y1 = min(h, max(locked_y0 + 8, int(geometry.get("locked_portrait_y1", int(round(0.0660 * h))))))
+        hover_y0 = max(0, int(geometry.get("hover_portrait_y0", 0)))
+        hover_y1 = min(h, max(hover_y0 + 8, int(geometry.get("hover_portrait_y1", int(round(0.0604 * h))))))
+        band_h = min(h, max(locked_y1, hover_y1) + 2)
+        band_rgb = image.crop((0, 0, w, band_h)).convert("RGB")
+
+        bar_pos_map = geometry.get("slot_bar_pos", {})
+        rad_top = geometry.get("rad_top_bounds", geometry["rad_bounds"])
+        dire_top = geometry.get("dire_top_bounds", geometry["dire_bounds"])
+
+        locked_items: List[Tuple[str, int, Tuple[int, int, int, int], np.ndarray, float, float, float]] = []
+        hover_items: List[Tuple[str, int, Tuple[int, int, int, int], np.ndarray, np.ndarray, float, float, float]] = []
+        out_by_side_slot: Dict[Tuple[str, int], PortraitSlotDetection] = {}
+
+        for side, bounds, side_shear in (("Radiant", rad_top, +shear_px), ("Dire", dire_top, -shear_px)):
+            side_bars = bar_pos_map.get(side, ["NONE"] * 5)
+            for s_idx, (x_lo, x_hi) in enumerate(bounds):
+                bar_pos = side_bars[s_idx] if s_idx < len(side_bars) else "NONE"
+                x0_top = float(w * x_lo)
+                x1_top = float(w * x_hi)
+                if bar_pos == "TOP":
+                    bbox = (
+                        max(0, int(round(min(x0_top, x0_top + side_shear)))),
+                        locked_y0,
+                        min(w, int(round(max(x1_top, x1_top + side_shear)))),
+                        locked_y1,
+                    )
+                    crop = self._deskew_parallelogram(band_rgb, x0_top, x1_top, locked_y0, locked_y1, side_shear)
+                    f_vec, _lg_vec, mean_sat, mean_lum, lum_std = _extract_feature_parts(
+                        crop, crop_inner=True, red_slash_mask=False
+                    )
+                    locked_items.append((side, s_idx, bbox, f_vec, mean_sat, mean_lum, lum_std))
+                elif bar_pos == "BOT":
+                    bbox = (
+                        max(0, int(round(min(x0_top, x0_top + side_shear)))),
+                        hover_y0,
+                        min(w, int(round(max(x1_top, x1_top + side_shear)))),
+                        hover_y1,
+                    )
+                    crop = self._deskew_parallelogram(band_rgb, x0_top, x1_top, hover_y0, hover_y1, side_shear)
+                    f_vec, lg_vec, mean_sat, mean_lum, lum_std = _extract_feature_parts(
+                        crop, crop_inner=True, red_slash_mask=False
+                    )
+                    hover_items.append((side, s_idx, bbox, f_vec, lg_vec, mean_sat, mean_lum, lum_std))
+                else:
+                    bbox = (max(0, int(round(x0_top))), hover_y0, min(w, int(round(x1_top))), locked_y1)
+                    out_by_side_slot[(side, s_idx)] = PortraitSlotDetection(
+                        side=side, slot_index=s_idx, state="EMPTY", hero_name=None, confidence=0.0, bbox=bbox
+                    )
+
+        if locked_items:
+            q_mat = np.vstack([it[3] for it in locked_items]).astype(np.float32)
+            sim_mat = q_mat @ self._template_matrix.T
+            for row_i, (side, s_idx, bbox, _fv, mean_sat, mean_lum, lum_std) in enumerate(locked_items):
+                scores = sim_mat[row_i]
+                bi = int(np.argmax(scores))
+                bs = float(scores[bi])
+                hero = self._hero_names[bi]
+                sat_r = mean_sat / float(self._ref_sat[bi])
+                lum_r = mean_lum / float(self._ref_lum[bi])
+                if lum_std >= self.EMPTY_LUM_STD_THRESHOLD and bs >= self.REAL_LOCKED_SCORE_THRESHOLD:
+                    state, matched = "LOCKED", hero
+                else:
+                    state, matched = "EMPTY", None
+                out_by_side_slot[(side, s_idx)] = PortraitSlotDetection(
+                    side=side, slot_index=s_idx, state=state, hero_name=matched,
+                    confidence=bs, bbox=bbox, sat_ratio=sat_r, lum_ratio=lum_r,
+                    mean_sat=mean_sat, lum_std=lum_std,
+                )
+
+        if hover_items:
+            q_full = np.vstack([it[3] for it in hover_items]).astype(np.float32)
+            q_lg = np.vstack([it[4] for it in hover_items]).astype(np.float32)
+            # Grayscale/gradient-heavy scoring for desaturated Dota 2 hovered portraits
+            sim_mat = 0.25 * (q_full @ self._template_matrix.T) + 0.75 * (q_lg @ self._lum_grad_matrix.T)
+            for row_i, (side, s_idx, bbox, _fv, _lg, mean_sat, mean_lum, lum_std) in enumerate(hover_items):
+                scores = sim_mat[row_i]
+                bi = int(np.argmax(scores))
+                bs = float(scores[bi])
+                hero = self._hero_names[bi]
+                sat_r = mean_sat / float(self._ref_sat[bi])
+                lum_r = mean_lum / float(self._ref_lum[bi])
+                if lum_std >= self.REAL_HOVER_LUM_STD_FLOOR and bs >= self.REAL_HOVER_SCORE_THRESHOLD:
+                    state, matched = "HOVERED", hero
+                else:
+                    state, matched = "EMPTY", None
+                out_by_side_slot[(side, s_idx)] = PortraitSlotDetection(
+                    side=side, slot_index=s_idx, state=state, hero_name=matched,
+                    confidence=bs, bbox=bbox, sat_ratio=sat_r, lum_ratio=lum_r,
+                    mean_sat=mean_sat, lum_std=lum_std,
+                )
+
+        for side in ("Radiant", "Dire"):
+            for s_idx in range(5):
+                if (side, s_idx) in out_by_side_slot:
+                    result[side].append(out_by_side_slot[(side, s_idx)])
+        return result
+
     def match_top_bar(
         self,
         image: Image.Image,
         geometry: Dict[str, Any],
     ) -> Dict[str, List[PortraitSlotDetection]]:
-        """Matches all 5 Radiant + 5 Dire top-bar hero portrait slots in one vectorized matmul."""
+        """Matches all 5 Radiant + 5 Dire top-bar hero portrait slots in one vectorized matmul.
+        Automatically uses affine de-skewed matching for real Dota 2 slanted portraits."""
         result: Dict[str, List[PortraitSlotDetection]] = {"Radiant": [], "Dire": []}
         if self._template_matrix.shape[0] == 0:
             return result
+
+        if geometry.get("slanted", False):
+            return self._match_top_bar_slanted(image, geometry)
 
         w = int(geometry["width"])
         h = int(geometry["height"])

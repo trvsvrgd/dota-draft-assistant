@@ -501,14 +501,19 @@ class DotaDraftAssistantApp:
         self.root.destroy()
 
     def toggle_recording(self) -> None:
-        """Toggles golden-frame draft recording on/off."""
+        """Toggles golden-frame draft recording on/off with live counter and zero-frame warning."""
         if self._recording_active and self._recorder is not None:
             out_dir = self._recorder.finalize()
             saved = self._recorder.saved_frame_count
             self._recorder = None
             self._recording_active = False
             self.record_btn.configure(text="📹 Record Draft", style="Action.TButton")
-            self.scan_status_var.set(f"Saved draft recording ({saved} keyframes) to {out_dir}")
+            if saved == 0:
+                self.scan_status_var.set(
+                    f"⚠ Recording stopped with 0 frames saved ({out_dir}). Ensure Live Scan is active and Dota 2 is visible."
+                )
+            else:
+                self.scan_status_var.set(f"Saved draft recording ({saved} keyframes) to {out_dir}")
         else:
             from src.recorder import DraftSessionRecorder
 
@@ -516,8 +521,12 @@ class DotaDraftAssistantApp:
             out_dir = Path("data") / "cache" / "recordings" / f"session_{stamp}"
             self._recorder = DraftSessionRecorder(output_dir=out_dir, max_frames=400)
             self._recording_active = True
-            self.record_btn.configure(text="⏹ Stop Recording", style="Stop.TButton")
-            self.scan_status_var.set(f"Recording golden frames to {out_dir} (max 400 frames).")
+            self.record_btn.configure(text="⏹ Stop Recording (0 frames)", style="Stop.TButton")
+            if not self.live_session.is_running:
+                self.toggle_live_scan()
+                self.scan_status_var.set(f"Recording golden frames + Live Scan started -> {out_dir}")
+            else:
+                self.scan_status_var.set(f"Recording golden frames to {out_dir} (max 400 frames).")
 
     def _build_draft_tab(self) -> None:
         paned = ttk.PanedWindow(self.draft_tab, orient=tk.HORIZONTAL)
@@ -1355,7 +1364,7 @@ class DotaDraftAssistantApp:
             on_tick=lambda draft, res: self.root.after(0, lambda: self._on_live_scan_tick(draft, res)),
             on_complete=lambda msg: self.root.after(0, lambda: self._on_live_scan_complete(msg)),
             monitor_index=mon_idx,
-            recorder=self._recorder,
+            get_recorder=lambda: self._recorder,
         )
 
     def run_demo_progressive_live_scan(self) -> None:
@@ -1411,11 +1420,17 @@ class DotaDraftAssistantApp:
             on_tick=lambda draft, res: self.root.after(0, lambda: self._on_live_scan_tick(draft, res)),
             on_complete=lambda msg: self.root.after(0, lambda: self._on_live_scan_complete(msg)),
             frame_provider=demo_frame_provider,
+            get_recorder=lambda: self._recorder,
         )
 
     def _on_live_scan_tick(self, updated_draft: DraftState, scan_res: ScanResult) -> None:
         self.draft_state = updated_draft
         self.live_progress_var.set(min(LIVE_SCAN_DURATION_SECONDS, scan_res.elapsed_seconds))
+
+        if getattr(self, "_recording_active", False) and getattr(self, "_recorder", None) is not None:
+            self.record_btn.configure(
+                text=f"⏹ Stop Recording ({self._recorder.saved_frame_count} frames)"
+            )
 
         rem_m = int(scan_res.remaining_seconds) // 60
         rem_s = int(scan_res.remaining_seconds) % 60
@@ -1447,6 +1462,7 @@ class DotaDraftAssistantApp:
 
         scan_res.timings.total_tick_ms = (
             scan_res.timings.capture_ms
+            + scan_res.timings.geometry_ms
             + scan_res.timings.banner_ocr_ms
             + scan_res.timings.full_ocr_ms
             + scan_res.timings.portrait_match_ms
@@ -1458,6 +1474,8 @@ class DotaDraftAssistantApp:
         self.telemetry_var.set(scan_res.timings.format_compact())
 
     def _on_live_scan_complete(self, message: str) -> None:
+        if self._recording_active and self._recorder is not None:
+            self.toggle_recording()
         self.live_scan_btn.configure(text="🔍 START 3-MIN LIVE SCAN", style="Scan.TButton")
         self.live_timer_var.set("Scan Complete (3:00)")
         self.scan_status_var.set(message)
@@ -1472,6 +1490,8 @@ class DotaDraftAssistantApp:
     def reset_draft(self) -> None:
         if self.live_session.is_running:
             self.live_session.stop()
+        if self._recording_active and self._recorder is not None:
+            self.toggle_recording()
         self.scanner.reset_session_state()
         self.draft_state = DraftState(
             team_side=self.team_side_var.get(),

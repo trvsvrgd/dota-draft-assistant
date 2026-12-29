@@ -51,11 +51,13 @@ class DraftSessionRecorder:
         output_dir: Path,
         max_frames: int = 400,
         dedup_mad_threshold: float = 1.5,
+        portrait_source: str = "live_capture",
     ) -> None:
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.max_frames = int(max_frames)
         self.dedup_mad_threshold = float(dedup_mad_threshold)
+        self.portrait_source = str(portrait_source)
 
         self._lock = threading.Lock()
         self._last_thumb: Optional[np.ndarray] = None
@@ -169,6 +171,7 @@ class DraftSessionRecorder:
                 "saved_frames": len(self._saved_frames),
                 "max_frames": self.max_frames,
                 "dedup_mad_threshold": self.dedup_mad_threshold,
+                "portrait_source": self.portrait_source,
                 "frames": self._saved_frames,
             }
             self._manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")

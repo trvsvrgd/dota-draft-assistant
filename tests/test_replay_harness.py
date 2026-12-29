@@ -125,3 +125,44 @@ def test_replay_fixture_dire_guild_tags_truncation(tmp_path: Path) -> None:
         assert metrics.steady_p95_ms < 150.0, metrics.summary()
     finally:
         scanner.close()
+
+
+def test_live_session_dynamic_get_recorder_mid_scan(tmp_path: Path) -> None:
+    import threading
+    from src.screen_scanner import LiveDraftScanSession
+
+    provider = DataProvider(data_dir=tmp_path)
+    scanner = ScreenScanner(cache_dir=tmp_path / "cache")
+    try:
+        out_dir = tmp_path / "late_rec"
+        rec_box = [None]
+        draft = DraftState()
+        done = threading.Event()
+        frames = [
+            scanner.create_mock_draft_screenshot(provider.players, side="Radiant", locked_heroes_by_slot={}, enemy_heroes=["Sniper"]),
+            scanner.create_mock_draft_screenshot(provider.players, side="Radiant", locked_heroes_by_slot={0: "Juggernaut"}, enemy_heroes=["Sniper"]),
+            scanner.create_mock_draft_screenshot(provider.players, side="Radiant", locked_heroes_by_slot={0: "Juggernaut", 2: "Axe"}, enemy_heroes=["Sniper", "Huskar"]),
+        ]
+
+        def on_tick(_d: DraftState, res: ScanResult) -> None:
+            # Simulate clicking "Record Draft" AFTER Live Scan has already started
+            if res.step_index == 1 and rec_box[0] is None:
+                rec_box[0] = DraftSessionRecorder(output_dir=out_dir, max_frames=20)
+
+        session = LiveDraftScanSession(scanner=scanner, duration_seconds=20.0, interval_seconds=0.05, max_steps=3)
+        session.start(
+            mapped_players=provider.players,
+            get_draft_state=lambda: draft,
+            on_tick=on_tick,
+            on_complete=lambda _m: done.set(),
+            frame_provider=lambda step, _el: frames[min(step - 1, len(frames) - 1)],
+            get_recorder=lambda: rec_box[0],
+        )
+        assert done.wait(timeout=15.0)
+        assert rec_box[0] is not None
+        rec_box[0].finalize()
+        assert rec_box[0].saved_frame_count >= 2
+        assert (out_dir / "manifest.json").exists()
+        assert (out_dir / "ground_truth.json").exists()
+    finally:
+        scanner.close()

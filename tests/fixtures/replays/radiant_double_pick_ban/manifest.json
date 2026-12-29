@@ -5,6 +5,7 @@
   "saved_frames": 5,
   "max_frames": 20,
   "dedup_mad_threshold": 1.5,
+  "portrait_source": "procedural",
   "frames": [
     {
       "frame_index": 1,
