@@ -1,0 +1,834 @@
+[
+  {
+    "slot_id": 1,
+    "name": "Actual Cannibal",
+    "dotabuff_url_or_id": "https://www.dotabuff.com/players/69131618",
+    "account_id": 69131618,
+    "aliases": [
+      "69131618",
+      "Actual Cannibal",
+      "Cannibal",
+      "Camibal",
+      "Actual",
+      "Actual Cann",
+      "Actual Conn"
+    ],
+    "preferred_roles": [
+      1,
+      3,
+      2
+    ],
+    "hero_stats": {
+      "Tusk": {
+        "hero_name": "Tusk",
+        "games": 8,
+        "wins": 6,
+        "patch_games": 8,
+        "patch_wins": 6
+      },
+      "Juggernaut": {
+        "hero_name": "Juggernaut",
+        "games": 22,
+        "wins": 12,
+        "patch_games": 22,
+        "patch_wins": 12
+      },
+      "Faceless Void": {
+        "hero_name": "Faceless Void",
+        "games": 10,
+        "wins": 5,
+        "patch_games": 10,
+        "patch_wins": 5
+      },
+      "Ursa": {
+        "hero_name": "Ursa",
+        "games": 18,
+        "wins": 7,
+        "patch_games": 18,
+        "patch_wins": 7
+      },
+      "Pudge": {
+        "hero_name": "Pudge",
+        "games": 7,
+        "wins": 3,
+        "patch_games": 7,
+        "patch_wins": 3
+      },
+      "Chaos Knight": {
+        "hero_name": "Chaos Knight",
+        "games": 7,
+        "wins": 5,
+        "patch_games": 7,
+        "patch_wins": 5
+      },
+      "Broodmother": {
+        "hero_name": "Broodmother",
+        "games": 10,
+        "wins": 4,
+        "patch_games": 10,
+        "patch_wins": 4
+      },
+      "Queen of Pain": {
+        "hero_name": "Queen of Pain",
+        "games": 9,
+        "wins": 6,
+        "patch_games": 9,
+        "patch_wins": 6
+      },
+      "Necrophos": {
+        "hero_name": "Necrophos",
+        "games": 9,
+        "wins": 3,
+        "patch_games": 9,
+        "patch_wins": 3
+      },
+      "Lifestealer": {
+        "hero_name": "Lifestealer",
+        "games": 8,
+        "wins": 5,
+        "patch_games": 8,
+        "patch_wins": 5
+      }
+    },
+    "last_synced_patch": "7.41",
+    "last_match_id": 9069330036,
+    "last_updated_iso": "2026-10-31T02:31:52.761893+00:00"
+  },
+  {
+    "slot_id": 2,
+    "name": "Bubbles",
+    "dotabuff_url_or_id": "https://www.dotabuff.com/players/41496613",
+    "account_id": 41496613,
+    "aliases": [
+      "41496613",
+      "Bubbles",
+      "Bubble"
+    ],
+    "preferred_roles": [
+      3,
+      1,
+      4
+    ],
+    "hero_stats": {
+      "Earthshaker": {
+        "hero_name": "Earthshaker",
+        "games": 29,
+        "wins": 14,
+        "patch_games": 29,
+        "patch_wins": 14
+      },
+      "Shadow Fiend": {
+        "hero_name": "Shadow Fiend",
+        "games": 23,
+        "wins": 10,
+        "patch_games": 23,
+        "patch_wins": 10
+      },
+      "Sniper": {
+        "hero_name": "Sniper",
+        "games": 20,
+        "wins": 12,
+        "patch_games": 20,
+        "patch_wins": 12
+      },
+      "Ogre Magi": {
+        "hero_name": "Ogre Magi",
+        "games": 20,
+        "wins": 9,
+        "patch_games": 20,
+        "patch_wins": 9
+      },
+      "Nature's Prophet": {
+        "hero_name": "Nature's Prophet",
+        "games": 12,
+        "wins": 2,
+        "patch_games": 12,
+        "patch_wins": 2
+      },
+      "Wraith King": {
+        "hero_name": "Wraith King",
+        "games": 25,
+        "wins": 12,
+        "patch_games": 25,
+        "patch_wins": 12
+      },
+      "Razor": {
+        "hero_name": "Razor",
+        "games": 13,
+        "wins": 10,
+        "patch_games": 13,
+        "patch_wins": 10
+      },
+      "Tiny": {
+        "hero_name": "Tiny",
+        "games": 13,
+        "wins": 4,
+        "patch_games": 13,
+        "patch_wins": 4
+      },
+      "Vengeful Spirit": {
+        "hero_name": "Vengeful Spirit",
+        "games": 15,
+        "wins": 6,
+        "patch_games": 15,
+        "patch_wins": 6
+      },
+      "Lifestealer": {
+        "hero_name": "Lifestealer",
+        "games": 14,
+        "wins": 8,
+        "patch_games": 14,
+        "patch_wins": 8
+      },
+      "Clockwerk": {
+        "hero_name": "Clockwerk",
+        "games": 13,
+        "wins": 6,
+        "patch_games": 13,
+        "patch_wins": 6
+      }
+    },
+    "last_synced_patch": "7.41",
+    "last_match_id": 9064994965,
+    "last_updated_iso": "2026-10-31T02:31:54.809780+00:00"
+  },
+  {
+    "slot_id": 3,
+    "name": "PATTY",
+    "dotabuff_url_or_id": "https://www.dotabuff.com/players/132317425",
+    "account_id": 132317425,
+    "aliases": [
+      "132317425",
+      "PATTY",
+      "Patty"
+    ],
+    "preferred_roles": [
+      4,
+      5,
+      3
+    ],
+    "hero_stats": {
+      "Lion": {
+        "hero_name": "Lion",
+        "games": 28,
+        "wins": 17,
+        "patch_games": 28,
+        "patch_wins": 17
+      },
+      "Vengeful Spirit": {
+        "hero_name": "Vengeful Spirit",
+        "games": 17,
+        "wins": 7,
+        "patch_games": 17,
+        "patch_wins": 7
+      },
+      "Ogre Magi": {
+        "hero_name": "Ogre Magi",
+        "games": 11,
+        "wins": 6,
+        "patch_games": 11,
+        "patch_wins": 6
+      },
+      "Bristleback": {
+        "hero_name": "Bristleback",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
+      },
+      "Shadow Shaman": {
+        "hero_name": "Shadow Shaman",
+        "games": 9,
+        "wins": 1,
+        "patch_games": 9,
+        "patch_wins": 1
+      }
+    },
+    "last_synced_patch": "7.41",
+    "last_match_id": 9037490538,
+    "last_updated_iso": "2026-10-31T02:31:56.507567+00:00"
+  },
+  {
+    "slot_id": 4,
+    "name": "Gorterlicious",
+    "dotabuff_url_or_id": "https://www.dotabuff.com/players/41829384",
+    "account_id": 41829384,
+    "aliases": [
+      "41829384",
+      "Gorter Kombat",
+      "Corter Kombat",
+      "Gorter",
+      "Corter",
+      "Gorterlicious",
+      "Goner Kombat",
+      "Gorter Kom",
+      "Corter Kom"
+    ],
+    "preferred_roles": [
+      4,
+      5,
+      2
+    ],
+    "hero_stats": {
+      "Witch Doctor": {
+        "hero_name": "Witch Doctor",
+        "games": 51,
+        "wins": 25,
+        "patch_games": 51,
+        "patch_wins": 25
+      },
+      "Zeus": {
+        "hero_name": "Zeus",
+        "games": 37,
+        "wins": 20,
+        "patch_games": 37,
+        "patch_wins": 20
+      },
+      "Bloodseeker": {
+        "hero_name": "Bloodseeker",
+        "games": 22,
+        "wins": 8,
+        "patch_games": 22,
+        "patch_wins": 8
+      },
+      "Juggernaut": {
+        "hero_name": "Juggernaut",
+        "games": 14,
+        "wins": 8,
+        "patch_games": 14,
+        "patch_wins": 8
+      },
+      "Luna": {
+        "hero_name": "Luna",
+        "games": 11,
+        "wins": 3,
+        "patch_games": 11,
+        "patch_wins": 3
+      },
+      "Disruptor": {
+        "hero_name": "Disruptor",
+        "games": 13,
+        "wins": 7,
+        "patch_games": 13,
+        "patch_wins": 7
+      },
+      "Nature's Prophet": {
+        "hero_name": "Nature's Prophet",
+        "games": 11,
+        "wins": 7,
+        "patch_games": 11,
+        "patch_wins": 7
+      },
+      "Axe": {
+        "hero_name": "Axe",
+        "games": 8,
+        "wins": 4,
+        "patch_games": 8,
+        "patch_wins": 4
+      }
+    },
+    "last_synced_patch": "7.41",
+    "last_match_id": 9066326560,
+    "last_updated_iso": "2026-10-31T02:31:58.426190+00:00"
+  },
+  {
+    "slot_id": 5,
+    "name": "Dominos Delivery Service",
+    "dotabuff_url_or_id": "https://www.dotabuff.com/players/99303768",
+    "account_id": 99303768,
+    "aliases": [
+      "99303768",
+      "Dominos Deliv",
+      "Dominos Delivery",
+      "Dominos",
+      "Dom nos",
+      "Dominos De"
+    ],
+    "preferred_roles": [
+      5,
+      4,
+      3
+    ],
+    "hero_stats": {
+      "Witch Doctor": {
+        "hero_name": "Witch Doctor",
+        "games": 36,
+        "wins": 21,
+        "patch_games": 36,
+        "patch_wins": 21
+      },
+      "Venomancer": {
+        "hero_name": "Venomancer",
+        "games": 5,
+        "wins": 1,
+        "patch_games": 5,
+        "patch_wins": 1
+      },
+      "Ogre Magi": {
+        "hero_name": "Ogre Magi",
+        "games": 13,
+        "wins": 5,
+        "patch_games": 13,
+        "patch_wins": 5
+      },
+      "Shadow Shaman": {
+        "hero_name": "Shadow Shaman",
+        "games": 18,
+        "wins": 9,
+        "patch_games": 18,
+        "patch_wins": 9
+      },
+      "Silencer": {
+        "hero_name": "Silencer",
+        "games": 9,
+        "wins": 3,
+        "patch_games": 9,
+        "patch_wins": 3
+      },
+      "Lion": {
+        "hero_name": "Lion",
+        "games": 12,
+        "wins": 5,
+        "patch_games": 12,
+        "patch_wins": 5
+      },
+      "Ancient Apparition": {
+        "hero_name": "Ancient Apparition",
+        "games": 8,
+        "wins": 5,
+        "patch_games": 8,
+        "patch_wins": 5
+      },
+      "Undying": {
+        "hero_name": "Undying",
+        "games": 6,
+        "wins": 1,
+        "patch_games": 6,
+        "patch_wins": 1
+      },
+      "Underlord": {
+        "hero_name": "Underlord",
+        "games": 8,
+        "wins": 4,
+        "patch_games": 8,
+        "patch_wins": 4
+      },
+      "Lich": {
+        "hero_name": "Lich",
+        "games": 5,
+        "wins": 1,
+        "patch_games": 5,
+        "patch_wins": 1
+      },
+      "Jakiro": {
+        "hero_name": "Jakiro",
+        "games": 6,
+        "wins": 3,
+        "patch_games": 6,
+        "patch_wins": 3
+      },
+      "Crystal Maiden": {
+        "hero_name": "Crystal Maiden",
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
+      }
+    },
+    "last_synced_patch": "7.41",
+    "last_match_id": 9062294260,
+    "last_updated_iso": "2026-10-31T02:32:00.191102+00:00"
+  },
+  {
+    "slot_id": 6,
+    "name": "Gir",
+    "dotabuff_url_or_id": "https://www.dotabuff.com/players/41782007",
+    "account_id": 41782007,
+    "aliases": [
+      "41782007",
+      "Gir"
+    ],
+    "preferred_roles": [
+      4,
+      5,
+      3
+    ],
+    "hero_stats": {
+      "Crystal Maiden": {
+        "hero_name": "Crystal Maiden",
+        "games": 6,
+        "wins": 1,
+        "patch_games": 6,
+        "patch_wins": 1
+      },
+      "Necrophos": {
+        "hero_name": "Necrophos",
+        "games": 3,
+        "wins": 1,
+        "patch_games": 3,
+        "patch_wins": 1
+      },
+      "Witch Doctor": {
+        "hero_name": "Witch Doctor",
+        "games": 4,
+        "wins": 1,
+        "patch_games": 4,
+        "patch_wins": 1
+      },
+      "Warlock": {
+        "hero_name": "Warlock",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
+      },
+      "Clockwerk": {
+        "hero_name": "Clockwerk",
+        "games": 8,
+        "wins": 3,
+        "patch_games": 8,
+        "patch_wins": 3
+      },
+      "Axe": {
+        "hero_name": "Axe",
+        "games": 6,
+        "wins": 3,
+        "patch_games": 6,
+        "patch_wins": 3
+      },
+      "Bristleback": {
+        "hero_name": "Bristleback",
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
+      },
+      "Lich": {
+        "hero_name": "Lich",
+        "games": 5,
+        "wins": 3,
+        "patch_games": 5,
+        "patch_wins": 3
+      },
+      "Lion": {
+        "hero_name": "Lion",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
+      },
+      "Wraith King": {
+        "hero_name": "Wraith King",
+        "games": 2,
+        "wins": 2,
+        "patch_games": 2,
+        "patch_wins": 2
+      },
+      "Silencer": {
+        "hero_name": "Silencer",
+        "games": 2,
+        "wins": 2,
+        "patch_games": 2,
+        "patch_wins": 2
+      }
+    },
+    "last_synced_patch": "7.41",
+    "last_match_id": 9069330036,
+    "last_updated_iso": "2026-10-31T02:32:01.860555+00:00"
+  },
+  {
+    "slot_id": 7,
+    "name": "KAAAAHN!",
+    "dotabuff_url_or_id": "https://www.dotabuff.com/players/43653137",
+    "account_id": 43653137,
+    "aliases": [
+      "43653137",
+      "KAAAAHN",
+      "KAAAHN",
+      "KAAMHN",
+      "Kahn"
+    ],
+    "preferred_roles": [
+      4,
+      5,
+      3
+    ],
+    "hero_stats": {
+      "Pudge": {
+        "hero_name": "Pudge",
+        "games": 5,
+        "wins": 2,
+        "patch_games": 5,
+        "patch_wins": 2
+      },
+      "Clockwerk": {
+        "hero_name": "Clockwerk",
+        "games": 6,
+        "wins": 4,
+        "patch_games": 6,
+        "patch_wins": 4
+      },
+      "Hoodwink": {
+        "hero_name": "Hoodwink",
+        "games": 6,
+        "wins": 4,
+        "patch_games": 6,
+        "patch_wins": 4
+      },
+      "Crystal Maiden": {
+        "hero_name": "Crystal Maiden",
+        "games": 9,
+        "wins": 6,
+        "patch_games": 9,
+        "patch_wins": 6
+      },
+      "Windranger": {
+        "hero_name": "Windranger",
+        "games": 11,
+        "wins": 5,
+        "patch_games": 11,
+        "patch_wins": 5
+      },
+      "Spirit Breaker": {
+        "hero_name": "Spirit Breaker",
+        "games": 6,
+        "wins": 1,
+        "patch_games": 6,
+        "patch_wins": 1
+      },
+      "Ogre Magi": {
+        "hero_name": "Ogre Magi",
+        "games": 5,
+        "wins": 2,
+        "patch_games": 5,
+        "patch_wins": 2
+      },
+      "Earthshaker": {
+        "hero_name": "Earthshaker",
+        "games": 7,
+        "wins": 2,
+        "patch_games": 7,
+        "patch_wins": 2
+      },
+      "Vengeful Spirit": {
+        "hero_name": "Vengeful Spirit",
+        "games": 4,
+        "wins": 3,
+        "patch_games": 4,
+        "patch_wins": 3
+      },
+      "Shadow Shaman": {
+        "hero_name": "Shadow Shaman",
+        "games": 7,
+        "wins": 1,
+        "patch_games": 7,
+        "patch_wins": 1
+      },
+      "Lich": {
+        "hero_name": "Lich",
+        "games": 6,
+        "wins": 5,
+        "patch_games": 6,
+        "patch_wins": 5
+      },
+      "Bane": {
+        "hero_name": "Bane",
+        "games": 13,
+        "wins": 6,
+        "patch_games": 13,
+        "patch_wins": 6
+      },
+      "Witch Doctor": {
+        "hero_name": "Witch Doctor",
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
+      },
+      "Jakiro": {
+        "hero_name": "Jakiro",
+        "games": 7,
+        "wins": 6,
+        "patch_games": 7,
+        "patch_wins": 6
+      },
+      "Tidehunter": {
+        "hero_name": "Tidehunter",
+        "games": 5,
+        "wins": 3,
+        "patch_games": 5,
+        "patch_wins": 3
+      },
+      "Ringmaster": {
+        "hero_name": "Ringmaster",
+        "games": 4,
+        "wins": 1,
+        "patch_games": 4,
+        "patch_wins": 1
+      }
+    },
+    "last_synced_patch": "7.41",
+    "last_match_id": 9069330036,
+    "last_updated_iso": "2026-10-31T02:32:04.059372+00:00"
+  },
+  {
+    "slot_id": 8,
+    "name": "Rand McNally",
+    "dotabuff_url_or_id": "https://www.dotabuff.com/players/101082489",
+    "account_id": 101082489,
+    "aliases": [
+      "101082489",
+      "Rand McNally",
+      "Rand",
+      "McNally"
+    ],
+    "preferred_roles": [
+      5,
+      4,
+      3
+    ],
+    "hero_stats": {
+      "Ogre Magi": {
+        "hero_name": "Ogre Magi",
+        "games": 18,
+        "wins": 9,
+        "patch_games": 18,
+        "patch_wins": 9
+      },
+      "Warlock": {
+        "hero_name": "Warlock",
+        "games": 31,
+        "wins": 15,
+        "patch_games": 31,
+        "patch_wins": 15
+      },
+      "Venomancer": {
+        "hero_name": "Venomancer",
+        "games": 13,
+        "wins": 5,
+        "patch_games": 13,
+        "patch_wins": 5
+      },
+      "Crystal Maiden": {
+        "hero_name": "Crystal Maiden",
+        "games": 9,
+        "wins": 5,
+        "patch_games": 9,
+        "patch_wins": 5
+      },
+      "Lich": {
+        "hero_name": "Lich",
+        "games": 11,
+        "wins": 6,
+        "patch_games": 11,
+        "patch_wins": 6
+      },
+      "Keeper of the Light": {
+        "hero_name": "Keeper of the Light",
+        "games": 7,
+        "wins": 4,
+        "patch_games": 7,
+        "patch_wins": 4
+      },
+      "Lion": {
+        "hero_name": "Lion",
+        "games": 6,
+        "wins": 3,
+        "patch_games": 6,
+        "patch_wins": 3
+      },
+      "Underlord": {
+        "hero_name": "Underlord",
+        "games": 7,
+        "wins": 4,
+        "patch_games": 7,
+        "patch_wins": 4
+      }
+    },
+    "last_synced_patch": "7.41",
+    "last_match_id": 9037527929,
+    "last_updated_iso": "2026-10-31T02:32:05.658950+00:00"
+  },
+  {
+    "slot_id": 9,
+    "name": "jeremytodd1",
+    "dotabuff_url_or_id": "https://www.dotabuff.com/players/36346660",
+    "account_id": 36346660,
+    "aliases": [
+      "36346660",
+      "jeremytodd1",
+      "jeremytodd",
+      "jeremytoddt",
+      "ieremytodd",
+      "eremytodd",
+      "jeremy",
+      "jeremytoddl"
+    ],
+    "preferred_roles": [
+      2,
+      3,
+      1
+    ],
+    "hero_stats": {
+      "Huskar": {
+        "hero_name": "Huskar",
+        "games": 105,
+        "wins": 51,
+        "patch_games": 105,
+        "patch_wins": 51
+      },
+      "Magnus": {
+        "hero_name": "Magnus",
+        "games": 48,
+        "wins": 21,
+        "patch_games": 48,
+        "patch_wins": 21
+      },
+      "Viper": {
+        "hero_name": "Viper",
+        "games": 74,
+        "wins": 43,
+        "patch_games": 74,
+        "patch_wins": 43
+      },
+      "Dawnbreaker": {
+        "hero_name": "Dawnbreaker",
+        "games": 20,
+        "wins": 9,
+        "patch_games": 20,
+        "patch_wins": 9
+      },
+      "Sniper": {
+        "hero_name": "Sniper",
+        "games": 96,
+        "wins": 54,
+        "patch_games": 96,
+        "patch_wins": 54
+      },
+      "Drow Ranger": {
+        "hero_name": "Drow Ranger",
+        "games": 23,
+        "wins": 6,
+        "patch_games": 23,
+        "patch_wins": 6
+      },
+      "Skywrath Mage": {
+        "hero_name": "Skywrath Mage",
+        "games": 40,
+        "wins": 18,
+        "patch_games": 40,
+        "patch_wins": 18
+      },
+      "Medusa": {
+        "hero_name": "Medusa",
+        "games": 16,
+        "wins": 7,
+        "patch_games": 16,
+        "patch_wins": 7
+      }
+    },
+    "last_synced_patch": "7.41",
+    "last_match_id": 9069330036,
+    "last_updated_iso": "2026-10-31T02:32:08.058751+00:00"
+  }
+]

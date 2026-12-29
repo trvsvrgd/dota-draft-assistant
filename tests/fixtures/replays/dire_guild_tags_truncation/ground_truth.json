@@ -1,0 +1,99 @@
+{
+  "description": "Dire 4-step draft with guild tags ([A...), truncation (...), portraits, hovers, and visual bans.",
+  "frames": [
+    {
+      "filename": "frame_0001.png",
+      "team_side": "Dire",
+      "players_by_slot": {
+        "0": "KAAAAHN!",
+        "1": "jeremytodd1",
+        "2": "Actual Cannibal",
+        "3": "Dominos Delivery Service",
+        "4": "Gorterlicious"
+      },
+      "locked_by_slot": {},
+      "hovered_by_slot": {
+        "1": "Sniper"
+      },
+      "enemy_heroes": [
+        "Juggernaut"
+      ],
+      "banned_heroes": []
+    },
+    {
+      "filename": "frame_0002.png",
+      "team_side": "Dire",
+      "players_by_slot": {
+        "0": "KAAAAHN!",
+        "1": "jeremytodd1",
+        "2": "Actual Cannibal",
+        "3": "Dominos Delivery Service",
+        "4": "Gorterlicious"
+      },
+      "locked_by_slot": {
+        "1": "Sniper"
+      },
+      "hovered_by_slot": {
+        "2": "Ursa"
+      },
+      "enemy_heroes": [
+        "Juggernaut",
+        "Axe"
+      ],
+      "banned_heroes": [
+        "Pudge"
+      ]
+    },
+    {
+      "filename": "frame_0003.png",
+      "team_side": "Dire",
+      "players_by_slot": {
+        "0": "KAAAAHN!",
+        "1": "jeremytodd1",
+        "2": "Actual Cannibal",
+        "3": "Dominos Delivery Service",
+        "4": "Gorterlicious"
+      },
+      "locked_by_slot": {
+        "1": "Sniper",
+        "2": "Ursa"
+      },
+      "hovered_by_slot": {},
+      "enemy_heroes": [
+        "Juggernaut",
+        "Axe",
+        "Lion"
+      ],
+      "banned_heroes": [
+        "Pudge",
+        "Invoker"
+      ]
+    },
+    {
+      "filename": "frame_0004.png",
+      "team_side": "Dire",
+      "players_by_slot": {
+        "0": "KAAAAHN!",
+        "1": "jeremytodd1",
+        "2": "Actual Cannibal",
+        "3": "Dominos Delivery Service",
+        "4": "Gorterlicious"
+      },
+      "locked_by_slot": {
+        "1": "Sniper",
+        "2": "Ursa",
+        "0": "Jakiro"
+      },
+      "hovered_by_slot": {},
+      "enemy_heroes": [
+        "Juggernaut",
+        "Axe",
+        "Lion"
+      ],
+      "banned_heroes": [
+        "Pudge",
+        "Invoker"
+      ]
+    }
+  ]
+}

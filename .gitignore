@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+data/cache/*.png
+data/cache/*.ps1
+data/cache/*.jsonl
+data/cache/debug_vision/*.png
+data/cache/hero_portraits/*.png
+data/cache/recordings/
+data/test_mock.png

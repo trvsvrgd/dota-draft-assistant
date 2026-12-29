@@ -1,0 +1,125 @@
+{
+  "description": "Radiant 5-step draft verifying hover, lock, visual bans, Turbo double-pick ban rollback on Axe, and re-pick.",
+  "frames": [
+    {
+      "filename": "frame_0001.png",
+      "team_side": "Radiant",
+      "players_by_slot": {
+        "0": "Actual Cannibal",
+        "1": "Bubbles",
+        "2": "PATTY",
+        "3": "Gorterlicious",
+        "4": "Dominos Delivery Service"
+      },
+      "locked_by_slot": {},
+      "hovered_by_slot": {
+        "0": "Juggernaut"
+      },
+      "enemy_heroes": [
+        "Sniper"
+      ],
+      "banned_heroes": []
+    },
+    {
+      "filename": "frame_0002.png",
+      "team_side": "Radiant",
+      "players_by_slot": {
+        "0": "Actual Cannibal",
+        "1": "Bubbles",
+        "2": "PATTY",
+        "3": "Gorterlicious",
+        "4": "Dominos Delivery Service"
+      },
+      "locked_by_slot": {
+        "0": "Juggernaut"
+      },
+      "hovered_by_slot": {
+        "2": "Axe"
+      },
+      "enemy_heroes": [
+        "Sniper",
+        "Phantom Lancer"
+      ],
+      "banned_heroes": [
+        "Pudge"
+      ]
+    },
+    {
+      "filename": "frame_0003.png",
+      "team_side": "Radiant",
+      "players_by_slot": {
+        "0": "Actual Cannibal",
+        "1": "Bubbles",
+        "2": "PATTY",
+        "3": "Gorterlicious",
+        "4": "Dominos Delivery Service"
+      },
+      "locked_by_slot": {
+        "0": "Juggernaut",
+        "2": "Axe"
+      },
+      "hovered_by_slot": {
+        "3": "Zeus"
+      },
+      "enemy_heroes": [
+        "Sniper",
+        "Phantom Lancer"
+      ],
+      "banned_heroes": [
+        "Pudge",
+        "Medusa"
+      ]
+    },
+    {
+      "filename": "frame_0004.png",
+      "team_side": "Radiant",
+      "players_by_slot": {
+        "0": "Actual Cannibal",
+        "1": "Bubbles",
+        "2": "PATTY",
+        "3": "Gorterlicious",
+        "4": "Dominos Delivery Service"
+      },
+      "locked_by_slot": {
+        "0": "Juggernaut"
+      },
+      "hovered_by_slot": {},
+      "enemy_heroes": [
+        "Sniper",
+        "Phantom Lancer"
+      ],
+      "banned_heroes": [
+        "Pudge",
+        "Medusa",
+        "Axe"
+      ]
+    },
+    {
+      "filename": "frame_0005.png",
+      "team_side": "Radiant",
+      "players_by_slot": {
+        "0": "Actual Cannibal",
+        "1": "Bubbles",
+        "2": "PATTY",
+        "3": "Gorterlicious",
+        "4": "Dominos Delivery Service"
+      },
+      "locked_by_slot": {
+        "0": "Juggernaut",
+        "2": "Lion",
+        "3": "Zeus"
+      },
+      "hovered_by_slot": {},
+      "enemy_heroes": [
+        "Sniper",
+        "Phantom Lancer",
+        "Huskar"
+      ],
+      "banned_heroes": [
+        "Pudge",
+        "Medusa",
+        "Axe"
+      ]
+    }
+  ]
+}
