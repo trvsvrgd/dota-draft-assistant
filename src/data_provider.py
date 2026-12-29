@@ -39,6 +39,12 @@ DEFAULT_PATCH_ID = 60
 MIN_PATCH_POOL_SHARE = 0.03
 MIN_PATCH_GAMES_FLOOR = 2
 
+# Soft prior-patch comfort blending thresholds for brand-new patches (e.g., early Patch 7.42)
+THIN_PATCH_TOTAL_GAMES_THRESHOLD = 8
+THIN_PATCH_HERO_COUNT_THRESHOLD = 3
+PREV_PATCH_BLEND_WEIGHT = 0.40
+PREV_PATCH_MAX_BLENDED_GAMES = 6
+
 # The fixed 9 Dotabuff players for this squad (strictly Active-Patch Turbo hero pools)
 FIXED_NINE_PLAYERS: List[Dict[str, Any]] = [
     {
@@ -46,7 +52,7 @@ FIXED_NINE_PLAYERS: List[Dict[str, Any]] = [
         "account_id": 69131618,
         "dotabuff_url": "https://www.dotabuff.com/players/69131618",
         "default_name": "Actual Cannibal",
-        "aliases": ["69131618", "Actual Cannibal", "Actual Cann", "Actual Conn", "Cannibal", "Camibal", "Actual"],
+        "aliases": ["69131618", "Tarvish", "Actual Cannibal", "Actual Cann", "Actual Conn", "Cannibal", "Camibal", "Actual"],
         "preferred_roles": [1, 3, 2],
         "starter_heroes": {
             "Juggernaut": (22, 12, 22, 12),
@@ -287,6 +293,44 @@ def prune_to_active_patch_hero_pool(
     return pruned if pruned else raw_stats
 
 
+def blend_thin_active_patch_pool(
+    active_stats: Dict[str, PlayerHeroStat],
+    prior_stats: Dict[str, PlayerHeroStat],
+) -> Dict[str, PlayerHeroStat]:
+    """Softly blends previous-patch Turbo comfort heroes when the current patch has
+    thin sample size (< THIN_PATCH_TOTAL_GAMES_THRESHOLD games OR < THIN_PATCH_HERO_COUNT_THRESHOLD heroes).
+    Leaves mature active-patch pools strictly untouched."""
+    pruned_active = prune_to_active_patch_hero_pool(active_stats)
+    total_active_games = sum(max(0, st.patch_games) for st in pruned_active.values())
+    if (
+        total_active_games >= THIN_PATCH_TOTAL_GAMES_THRESHOLD
+        and len(pruned_active) >= THIN_PATCH_HERO_COUNT_THRESHOLD
+    ):
+        return pruned_active
+
+    merged: Dict[str, PlayerHeroStat] = dict(pruned_active)
+    pruned_prior = prune_to_active_patch_hero_pool(prior_stats) if prior_stats else {}
+    for h_name, st in pruned_prior.items():
+        if h_name in merged or st.patch_games <= 0:
+            continue
+        blended_g = min(
+            PREV_PATCH_MAX_BLENDED_GAMES,
+            max(1, int(round(st.patch_games * PREV_PATCH_BLEND_WEIGHT))),
+        )
+        blended_w = min(
+            blended_g,
+            max(1 if st.patch_wins > 0 else 0, int(round(st.patch_wins * PREV_PATCH_BLEND_WEIGHT))),
+        )
+        merged[h_name] = PlayerHeroStat(
+            hero_name=h_name,
+            games=blended_g,
+            wins=blended_w,
+            patch_games=blended_g,
+            patch_wins=blended_w,
+        )
+    return merged
+
+
 def _default_starter_players(active_patch: str) -> List[MappedPlayer]:
     """Builds the 9 mapped players pre-populated with the user's 9 Dotabuff URLs and Active-Patch Turbo pools."""
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -405,8 +449,8 @@ class DataProvider:
                             for def_alias in default_p.aliases:
                                 if def_alias not in p.aliases:
                                     p.aliases.append(def_alias)
-                        # Strictly prune any legacy all-time heroes so only Active Patch Turbo heroes remain
-                        p.hero_stats = prune_to_active_patch_hero_pool(p.hero_stats)
+                        # Strictly prune any legacy all-time heroes, softly blending prior-patch comfort if patch pool is thin
+                        p.hero_stats = blend_thin_active_patch_pool(p.hero_stats, default_p.hero_stats)
                         p.preferred_roles = _infer_preferred_roles_from_stats(p.hero_stats)
                     else:
                         loaded.append(default_p)
@@ -626,6 +670,45 @@ class DataProvider:
 
             if new_stats:
                 pruned_stats = prune_to_active_patch_hero_pool(new_stats)
+                total_active_games = sum(max(0, st.patch_games) for st in pruned_stats.values())
+                if (
+                    total_active_games < THIN_PATCH_TOTAL_GAMES_THRESHOLD
+                    or len(pruned_stats) < THIN_PATCH_HERO_COUNT_THRESHOLD
+                ):
+                    prior_stats: Dict[str, PlayerHeroStat] = {}
+                    try:
+                        r_prior = requests.get(
+                            f"https://api.opendota.com/api/players/{acc_id}/heroes",
+                            params={"game_mode": GAME_MODE_TURBO, "patch": max(1, self.patch_id - 1), "significant": 0},
+                            headers=headers,
+                            timeout=timeout,
+                        )
+                        if r_prior.status_code == 200:
+                            for row in r_prior.json():
+                                hid = int(row.get("hero_id", 0))
+                                pg = int(row.get("games", 0))
+                                pw = int(row.get("win", 0))
+                                if pg > 0 and hid in HERO_BY_ID:
+                                    hn = HERO_BY_ID[hid]["name"]
+                                    prior_stats[hn] = PlayerHeroStat(
+                                        hero_name=hn, games=pg, wins=pw, patch_games=pg, patch_wins=pw
+                                    )
+                    except Exception:
+                        pass
+                    if not prior_stats:
+                        cfg = next((c for c in FIXED_NINE_PLAYERS if c["account_id"] == acc_id), None)
+                        if cfg:
+                            prior_stats = {
+                                hn: PlayerHeroStat(
+                                    hero_name=hn,
+                                    games=vals[0],
+                                    wins=vals[1],
+                                    patch_games=vals[2],
+                                    patch_wins=vals[3],
+                                )
+                                for hn, vals in cfg["starter_heroes"].items()
+                            }
+                    pruned_stats = blend_thin_active_patch_pool(new_stats, prior_stats)
                 player.hero_stats = pruned_stats
                 player.preferred_roles = _infer_preferred_roles_from_stats(pruned_stats)
                 player.last_synced_patch = self.active_patch

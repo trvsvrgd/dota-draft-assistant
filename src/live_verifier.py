@@ -93,6 +93,7 @@ def run_live_verification(
         scan_res2.timings.engine_ms = engine_ms
         scan_res2.timings.total_tick_ms = (
             scan_res2.timings.capture_ms
+            + scan_res2.timings.geometry_ms
             + scan_res2.timings.banner_ocr_ms
             + scan_res2.timings.full_ocr_ms
             + scan_res2.timings.portrait_match_ms
@@ -104,6 +105,7 @@ def run_live_verification(
         overlay = scanner.render_debug_overlay(img, draft2, scan_res2)
         overlay.save(overlay_path, format="PNG")
 
+        draft_detected = bool(scan_res2.draft_screen_detected)
         matched_desc = ", ".join(
             f"S{s.slot_index + 1}:{s.detected_name or '?'}" for s in draft2.allied_slots
         )
@@ -119,20 +121,32 @@ def run_live_verification(
 
         steady_ok = scan_res2.timings.total_tick_ms < 150.0
         eng_ok = engine_ms < 25.0
-        vis_ok = (scan_res2.timings.portrait_match_ms + scan_res2.timings.ban_detect_ms) < 50.0
+        vis_ms = scan_res2.timings.portrait_match_ms + scan_res2.timings.ban_detect_ms
+        vis_ok = draft_detected and (vis_ms < 50.0)
 
         rows: List[Tuple[str, str, str]] = [
             ("Mode", mode_label, "INFO"),
             ("Window Found", win_found_str, win_status),
             ("Resolution / Aspect", f"{w}x{h} ({_aspect_label(w, h)})", "PASS"),
-            ("Detected Side", draft2.team_side, "PASS"),
-            ("Matched Friends", f"{len(scan_res.matched_players)}/5 [{matched_desc}]", "PASS" if len(scan_res.matched_players) >= 1 else "WARN"),
-            ("Allied Locks / Hovers", f"Locked: {locked_desc} | Hover: {hover_desc}", "PASS"),
-            ("Enemy Picks", ", ".join(draft2.enemy_heroes) or "None", "PASS"),
-            ("Detected Bans", bans_desc, "PASS"),
+            (
+                "Draft Screen Detected",
+                "YES" if draft_detected else "NO (Dota 2 is on Lobby/Menu/Loading — click START GAME to enter Hero Selection)",
+                "PASS" if draft_detected else "FAIL",
+            ),
+            ("Detected Side", draft2.team_side, "PASS" if draft_detected else "WARN"),
+            ("Matched Friends", f"{len(scan_res.matched_players)}/5 [{matched_desc}]", "PASS" if (draft_detected and len(scan_res.matched_players) >= 1) else "WARN"),
+            ("Allied Locks / Hovers", f"Locked: {locked_desc} | Hover: {hover_desc}", "PASS" if draft_detected else "INFO"),
+            ("Enemy Picks", ", ".join(draft2.enemy_heroes) or "None", "PASS" if draft_detected else "INFO"),
+            ("Detected Bans", bans_desc, "PASS" if draft_detected else "INFO"),
             ("Still Needed Lanes", needed_desc, "PASS"),
+            ("Capture Time", f"{capture_ms:.1f} ms (SLA < 45ms)", "PASS" if capture_ms < 45.0 else "WARN"),
+            ("Geometry Time", f"{scan_res2.timings.geometry_ms:.1f} ms", "PASS" if scan_res2.timings.geometry_ms < 40.0 else "WARN"),
             ("Cold Banner OCR", f"{scan_res.timings.banner_ocr_ms:.1f} ms", "PASS" if scan_res.timings.banner_ocr_ms < 1500 else "WARN"),
-            ("Steady Vision Time", f"{scan_res2.timings.portrait_match_ms + scan_res2.timings.ban_detect_ms:.1f} ms (SLA < 50ms)", "PASS" if vis_ok else "FAIL"),
+            (
+                "Steady Vision Time",
+                f"{vis_ms:.1f} ms (SLA < 50ms)" if draft_detected else "0.0 ms (skipped — not on Draft screen)",
+                "PASS" if vis_ok else ("WARN" if not draft_detected else "FAIL"),
+            ),
             ("Steady Total Tick", f"{scan_res2.timings.total_tick_ms:.1f} ms (SLA < 150ms)", "PASS" if steady_ok else "FAIL"),
             ("Recommendation Engine", f"{engine_ms:.1f} ms (SLA < 25ms)", "PASS" if eng_ok else "FAIL"),
             ("Debug Overlay PNG", str(overlay_path), "PASS" if overlay_path.exists() else "FAIL"),

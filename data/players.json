@@ -1,11 +1,12 @@
 [
   {
     "slot_id": 1,
-    "name": "Actual Cannibal",
+    "name": "Globo Gym Purple Cobras",
     "dotabuff_url_or_id": "https://www.dotabuff.com/players/69131618",
     "account_id": 69131618,
     "aliases": [
       "69131618",
+      "Tarvish",
       "Actual Cannibal",
       "Cannibal",
       "Camibal",
@@ -19,80 +20,59 @@
       2
     ],
     "hero_stats": {
-      "Tusk": {
-        "hero_name": "Tusk",
-        "games": 8,
-        "wins": 6,
-        "patch_games": 8,
-        "patch_wins": 6
-      },
-      "Juggernaut": {
-        "hero_name": "Juggernaut",
-        "games": 22,
-        "wins": 12,
-        "patch_games": 22,
-        "patch_wins": 12
+      "Ursa": {
+        "hero_name": "Ursa",
+        "games": 6,
+        "wins": 3,
+        "patch_games": 6,
+        "patch_wins": 3
       },
       "Faceless Void": {
         "hero_name": "Faceless Void",
-        "games": 10,
-        "wins": 5,
-        "patch_games": 10,
-        "patch_wins": 5
-      },
-      "Ursa": {
-        "hero_name": "Ursa",
-        "games": 18,
-        "wins": 7,
-        "patch_games": 18,
-        "patch_wins": 7
-      },
-      "Pudge": {
-        "hero_name": "Pudge",
-        "games": 7,
-        "wins": 3,
-        "patch_games": 7,
-        "patch_wins": 3
-      },
-      "Chaos Knight": {
-        "hero_name": "Chaos Knight",
-        "games": 7,
-        "wins": 5,
-        "patch_games": 7,
-        "patch_wins": 5
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
       },
       "Broodmother": {
         "hero_name": "Broodmother",
-        "games": 10,
-        "wins": 4,
-        "patch_games": 10,
-        "patch_wins": 4
-      },
-      "Queen of Pain": {
-        "hero_name": "Queen of Pain",
-        "games": 9,
-        "wins": 6,
-        "patch_games": 9,
-        "patch_wins": 6
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
       },
       "Necrophos": {
         "hero_name": "Necrophos",
-        "games": 9,
-        "wins": 3,
-        "patch_games": 9,
-        "patch_wins": 3
+        "games": 4,
+        "wins": 1,
+        "patch_games": 4,
+        "patch_wins": 1
       },
       "Lifestealer": {
         "hero_name": "Lifestealer",
-        "games": 8,
-        "wins": 5,
-        "patch_games": 8,
-        "patch_wins": 5
+        "games": 3,
+        "wins": 2,
+        "patch_games": 3,
+        "patch_wins": 2
+      },
+      "Pudge": {
+        "hero_name": "Pudge",
+        "games": 3,
+        "wins": 1,
+        "patch_games": 3,
+        "patch_wins": 1
+      },
+      "Chaos Knight": {
+        "hero_name": "Chaos Knight",
+        "games": 3,
+        "wins": 2,
+        "patch_games": 3,
+        "patch_wins": 2
       }
     },
-    "last_synced_patch": "7.41",
-    "last_match_id": 9069330036,
-    "last_updated_iso": "2026-10-31T02:31:52.761893+00:00"
+    "last_synced_patch": "7.42",
+    "last_match_id": 9153588764,
+    "last_updated_iso": "2026-12-29T21:36:19.898019+00:00"
   },
   {
     "slot_id": 2,
@@ -105,92 +85,71 @@
       "Bubble"
     ],
     "preferred_roles": [
-      3,
       1,
-      4
+      3,
+      2
     ],
     "hero_stats": {
+      "Wraith King": {
+        "hero_name": "Wraith King",
+        "games": 2,
+        "wins": 0,
+        "patch_games": 2,
+        "patch_wins": 0
+      },
       "Earthshaker": {
         "hero_name": "Earthshaker",
-        "games": 29,
-        "wins": 14,
-        "patch_games": 29,
-        "patch_wins": 14
+        "games": 1,
+        "wins": 1,
+        "patch_games": 1,
+        "patch_wins": 1
       },
       "Shadow Fiend": {
         "hero_name": "Shadow Fiend",
-        "games": 23,
-        "wins": 10,
-        "patch_games": 23,
-        "patch_wins": 10
-      },
-      "Sniper": {
-        "hero_name": "Sniper",
-        "games": 20,
-        "wins": 12,
-        "patch_games": 20,
-        "patch_wins": 12
-      },
-      "Ogre Magi": {
-        "hero_name": "Ogre Magi",
-        "games": 20,
-        "wins": 9,
-        "patch_games": 20,
-        "patch_wins": 9
-      },
-      "Nature's Prophet": {
-        "hero_name": "Nature's Prophet",
-        "games": 12,
-        "wins": 2,
-        "patch_games": 12,
-        "patch_wins": 2
-      },
-      "Wraith King": {
-        "hero_name": "Wraith King",
-        "games": 25,
-        "wins": 12,
-        "patch_games": 25,
-        "patch_wins": 12
+        "games": 1,
+        "wins": 0,
+        "patch_games": 1,
+        "patch_wins": 0
       },
       "Razor": {
         "hero_name": "Razor",
-        "games": 13,
-        "wins": 10,
-        "patch_games": 13,
-        "patch_wins": 10
+        "games": 1,
+        "wins": 0,
+        "patch_games": 1,
+        "patch_wins": 0
       },
-      "Tiny": {
-        "hero_name": "Tiny",
-        "games": 13,
-        "wins": 4,
-        "patch_games": 13,
-        "patch_wins": 4
+      "Sven": {
+        "hero_name": "Sven",
+        "games": 1,
+        "wins": 0,
+        "patch_games": 1,
+        "patch_wins": 0
       },
-      "Vengeful Spirit": {
-        "hero_name": "Vengeful Spirit",
-        "games": 15,
-        "wins": 6,
-        "patch_games": 15,
-        "patch_wins": 6
+      "Lina": {
+        "hero_name": "Lina",
+        "games": 1,
+        "wins": 1,
+        "patch_games": 1,
+        "patch_wins": 1
       },
-      "Lifestealer": {
-        "hero_name": "Lifestealer",
-        "games": 14,
-        "wins": 8,
-        "patch_games": 14,
-        "patch_wins": 8
+      "Riki": {
+        "hero_name": "Riki",
+        "games": 1,
+        "wins": 1,
+        "patch_games": 1,
+        "patch_wins": 1
       },
-      "Clockwerk": {
-        "hero_name": "Clockwerk",
-        "games": 13,
-        "wins": 6,
-        "patch_games": 13,
-        "patch_wins": 6
+      "Spirit Breaker": {
+        "hero_name": "Spirit Breaker",
+        "games": 1,
+        "wins": 0,
+        "patch_games": 1,
+        "patch_wins": 0
       }
     },
-    "last_synced_patch": "7.41",
-    "last_match_id": 9064994965,
-    "last_updated_iso": "2026-10-31T02:31:54.809780+00:00"
+    "last_synced_patch": "7.42",
+    "last_match_id": 9153588764,
+    "last_updated_iso": "2026-12-29T21:36:21.257978+00:00"
   },
   {
     "slot_id": 3,
@@ -208,45 +167,38 @@
       3
     ],
     "hero_stats": {
+      "Ogre Magi": {
+        "hero_name": "Ogre Magi",
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
+      },
       "Lion": {
         "hero_name": "Lion",
-        "games": 28,
-        "wins": 17,
-        "patch_games": 28,
-        "patch_wins": 17
+        "games": 6,
+        "wins": 6,
+        "patch_games": 6,
+        "patch_wins": 6
       },
       "Vengeful Spirit": {
         "hero_name": "Vengeful Spirit",
-        "games": 17,
-        "wins": 7,
-        "patch_games": 17,
-        "patch_wins": 7
-      },
-      "Ogre Magi": {
-        "hero_name": "Ogre Magi",
-        "games": 11,
-        "wins": 6,
-        "patch_games": 11,
-        "patch_wins": 6
-      },
-      "Bristleback": {
-        "hero_name": "Bristleback",
-        "games": 2,
-        "wins": 1,
-        "patch_games": 2,
-        "patch_wins": 1
+        "games": 6,
+        "wins": 3,
+        "patch_games": 6,
+        "patch_wins": 3
       },
       "Shadow Shaman": {
         "hero_name": "Shadow Shaman",
-        "games": 9,
+        "games": 4,
         "wins": 1,
-        "patch_games": 9,
+        "patch_games": 4,
         "patch_wins": 1
       }
     },
-    "last_synced_patch": "7.41",
-    "last_match_id": 9037490538,
-    "last_updated_iso": "2026-10-31T02:31:56.507567+00:00"
+    "last_synced_patch": "7.42",
+    "last_match_id": 9153588764,
+    "last_updated_iso": "2026-12-29T21:36:22.569615+00:00"
   },
   {
     "slot_id": 4,
@@ -270,66 +222,38 @@
       2
     ],
     "hero_stats": {
-      "Witch Doctor": {
-        "hero_name": "Witch Doctor",
-        "games": 51,
-        "wins": 25,
-        "patch_games": 51,
-        "patch_wins": 25
-      },
       "Zeus": {
         "hero_name": "Zeus",
-        "games": 37,
-        "wins": 20,
-        "patch_games": 37,
-        "patch_wins": 20
+        "games": 11,
+        "wins": 8,
+        "patch_games": 11,
+        "patch_wins": 8
+      },
+      "Witch Doctor": {
+        "hero_name": "Witch Doctor",
+        "games": 10,
+        "wins": 6,
+        "patch_games": 10,
+        "patch_wins": 6
       },
       "Bloodseeker": {
         "hero_name": "Bloodseeker",
-        "games": 22,
-        "wins": 8,
-        "patch_games": 22,
-        "patch_wins": 8
-      },
-      "Juggernaut": {
-        "hero_name": "Juggernaut",
-        "games": 14,
-        "wins": 8,
-        "patch_games": 14,
-        "patch_wins": 8
-      },
-      "Luna": {
-        "hero_name": "Luna",
-        "games": 11,
-        "wins": 3,
-        "patch_games": 11,
-        "patch_wins": 3
+        "games": 4,
+        "wins": 1,
+        "patch_games": 4,
+        "patch_wins": 1
       },
       "Disruptor": {
         "hero_name": "Disruptor",
-        "games": 13,
-        "wins": 7,
-        "patch_games": 13,
-        "patch_wins": 7
-      },
-      "Nature's Prophet": {
-        "hero_name": "Nature's Prophet",
-        "games": 11,
-        "wins": 7,
-        "patch_games": 11,
-        "patch_wins": 7
-      },
-      "Axe": {
-        "hero_name": "Axe",
-        "games": 8,
-        "wins": 4,
-        "patch_games": 8,
-        "patch_wins": 4
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
       }
     },
-    "last_synced_patch": "7.41",
-    "last_match_id": 9066326560,
-    "last_updated_iso": "2026-10-31T02:31:58.426190+00:00"
+    "last_synced_patch": "7.42",
+    "last_match_id": 9153588764,
+    "last_updated_iso": "2026-12-29T21:36:23.954350+00:00"
   },
   {
     "slot_id": 5,
@@ -352,92 +276,92 @@
     "hero_stats": {
       "Witch Doctor": {
         "hero_name": "Witch Doctor",
-        "games": 36,
-        "wins": 21,
-        "patch_games": 36,
-        "patch_wins": 21
-      },
-      "Venomancer": {
-        "hero_name": "Venomancer",
-        "games": 5,
+        "games": 2,
         "wins": 1,
-        "patch_games": 5,
+        "patch_games": 2,
         "patch_wins": 1
-      },
-      "Ogre Magi": {
-        "hero_name": "Ogre Magi",
-        "games": 13,
-        "wins": 5,
-        "patch_games": 13,
-        "patch_wins": 5
       },
       "Shadow Shaman": {
         "hero_name": "Shadow Shaman",
-        "games": 18,
-        "wins": 9,
-        "patch_games": 18,
-        "patch_wins": 9
+        "games": 6,
+        "wins": 4,
+        "patch_games": 6,
+        "patch_wins": 4
       },
-      "Silencer": {
-        "hero_name": "Silencer",
-        "games": 9,
-        "wins": 3,
-        "patch_games": 9,
-        "patch_wins": 3
+      "Ogre Magi": {
+        "hero_name": "Ogre Magi",
+        "games": 5,
+        "wins": 2,
+        "patch_games": 5,
+        "patch_wins": 2
       },
       "Lion": {
         "hero_name": "Lion",
-        "games": 12,
-        "wins": 5,
-        "patch_games": 12,
-        "patch_wins": 5
+        "games": 5,
+        "wins": 2,
+        "patch_games": 5,
+        "patch_wins": 2
+      },
+      "Silencer": {
+        "hero_name": "Silencer",
+        "games": 4,
+        "wins": 1,
+        "patch_games": 4,
+        "patch_wins": 1
       },
       "Ancient Apparition": {
         "hero_name": "Ancient Apparition",
-        "games": 8,
-        "wins": 5,
-        "patch_games": 8,
-        "patch_wins": 5
-      },
-      "Undying": {
-        "hero_name": "Undying",
-        "games": 6,
-        "wins": 1,
-        "patch_games": 6,
-        "patch_wins": 1
+        "games": 3,
+        "wins": 2,
+        "patch_games": 3,
+        "patch_wins": 2
       },
       "Underlord": {
         "hero_name": "Underlord",
-        "games": 8,
-        "wins": 4,
-        "patch_games": 8,
-        "patch_wins": 4
+        "games": 3,
+        "wins": 2,
+        "patch_games": 3,
+        "patch_wins": 2
       },
-      "Lich": {
-        "hero_name": "Lich",
-        "games": 5,
+      "Undying": {
+        "hero_name": "Undying",
+        "games": 2,
         "wins": 1,
-        "patch_games": 5,
+        "patch_games": 2,
         "patch_wins": 1
       },
       "Jakiro": {
         "hero_name": "Jakiro",
-        "games": 6,
-        "wins": 3,
-        "patch_games": 6,
-        "patch_wins": 3
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
+      },
+      "Venomancer": {
+        "hero_name": "Venomancer",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
+      },
+      "Lich": {
+        "hero_name": "Lich",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
       },
       "Crystal Maiden": {
         "hero_name": "Crystal Maiden",
-        "games": 4,
-        "wins": 2,
-        "patch_games": 4,
-        "patch_wins": 2
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
       }
     },
-    "last_synced_patch": "7.41",
-    "last_match_id": 9062294260,
-    "last_updated_iso": "2026-10-31T02:32:00.191102+00:00"
+    "last_synced_patch": "7.42",
+    "last_match_id": 9120170270,
+    "last_updated_iso": "2026-12-29T21:36:25.357090+00:00"
   },
   {
     "slot_id": 6,
@@ -532,9 +456,9 @@
         "patch_wins": 2
       }
     },
-    "last_synced_patch": "7.41",
-    "last_match_id": 9069330036,
-    "last_updated_iso": "2026-10-31T02:32:01.860555+00:00"
+    "last_synced_patch": "7.42",
+    "last_match_id": 9089210105,
+    "last_updated_iso": "2026-12-29T21:36:26.625972+00:00"
   },
   {
     "slot_id": 7,
@@ -554,122 +478,129 @@
       3
     ],
     "hero_stats": {
-      "Pudge": {
-        "hero_name": "Pudge",
+      "Underlord": {
+        "hero_name": "Underlord",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
+      },
+      "Bane": {
+        "hero_name": "Bane",
         "games": 5,
         "wins": 2,
         "patch_games": 5,
         "patch_wins": 2
       },
-      "Clockwerk": {
-        "hero_name": "Clockwerk",
-        "games": 6,
-        "wins": 4,
-        "patch_games": 6,
-        "patch_wins": 4
-      },
-      "Hoodwink": {
-        "hero_name": "Hoodwink",
-        "games": 6,
-        "wins": 4,
-        "patch_games": 6,
-        "patch_wins": 4
+      "Windranger": {
+        "hero_name": "Windranger",
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
       },
       "Crystal Maiden": {
         "hero_name": "Crystal Maiden",
-        "games": 9,
-        "wins": 6,
-        "patch_games": 9,
-        "patch_wins": 6
-      },
-      "Windranger": {
-        "hero_name": "Windranger",
-        "games": 11,
-        "wins": 5,
-        "patch_games": 11,
-        "patch_wins": 5
-      },
-      "Spirit Breaker": {
-        "hero_name": "Spirit Breaker",
-        "games": 6,
-        "wins": 1,
-        "patch_games": 6,
-        "patch_wins": 1
-      },
-      "Ogre Magi": {
-        "hero_name": "Ogre Magi",
-        "games": 5,
+        "games": 4,
         "wins": 2,
-        "patch_games": 5,
+        "patch_games": 4,
         "patch_wins": 2
       },
       "Earthshaker": {
         "hero_name": "Earthshaker",
-        "games": 7,
-        "wins": 2,
-        "patch_games": 7,
-        "patch_wins": 2
-      },
-      "Vengeful Spirit": {
-        "hero_name": "Vengeful Spirit",
-        "games": 4,
-        "wins": 3,
-        "patch_games": 4,
-        "patch_wins": 3
+        "games": 3,
+        "wins": 1,
+        "patch_games": 3,
+        "patch_wins": 1
       },
       "Shadow Shaman": {
         "hero_name": "Shadow Shaman",
-        "games": 7,
+        "games": 3,
         "wins": 1,
-        "patch_games": 7,
+        "patch_games": 3,
+        "patch_wins": 1
+      },
+      "Jakiro": {
+        "hero_name": "Jakiro",
+        "games": 3,
+        "wins": 2,
+        "patch_games": 3,
+        "patch_wins": 2
+      },
+      "Clockwerk": {
+        "hero_name": "Clockwerk",
+        "games": 2,
+        "wins": 2,
+        "patch_games": 2,
+        "patch_wins": 2
+      },
+      "Hoodwink": {
+        "hero_name": "Hoodwink",
+        "games": 2,
+        "wins": 2,
+        "patch_games": 2,
+        "patch_wins": 2
+      },
+      "Spirit Breaker": {
+        "hero_name": "Spirit Breaker",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
         "patch_wins": 1
       },
       "Lich": {
         "hero_name": "Lich",
-        "games": 6,
-        "wins": 5,
-        "patch_games": 6,
-        "patch_wins": 5
-      },
-      "Bane": {
-        "hero_name": "Bane",
-        "games": 13,
-        "wins": 6,
-        "patch_games": 13,
-        "patch_wins": 6
-      },
-      "Witch Doctor": {
-        "hero_name": "Witch Doctor",
-        "games": 4,
+        "games": 2,
         "wins": 2,
-        "patch_games": 4,
+        "patch_games": 2,
         "patch_wins": 2
       },
-      "Jakiro": {
-        "hero_name": "Jakiro",
-        "games": 7,
-        "wins": 6,
-        "patch_games": 7,
-        "patch_wins": 6
+      "Pudge": {
+        "hero_name": "Pudge",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
+      },
+      "Ogre Magi": {
+        "hero_name": "Ogre Magi",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
       },
       "Tidehunter": {
         "hero_name": "Tidehunter",
-        "games": 5,
-        "wins": 3,
-        "patch_games": 5,
-        "patch_wins": 3
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
+      },
+      "Vengeful Spirit": {
+        "hero_name": "Vengeful Spirit",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
+      },
+      "Witch Doctor": {
+        "hero_name": "Witch Doctor",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
       },
       "Ringmaster": {
         "hero_name": "Ringmaster",
-        "games": 4,
+        "games": 2,
         "wins": 1,
-        "patch_games": 4,
+        "patch_games": 2,
         "patch_wins": 1
       }
     },
-    "last_synced_patch": "7.41",
-    "last_match_id": 9069330036,
-    "last_updated_iso": "2026-10-31T02:32:04.059372+00:00"
+    "last_synced_patch": "7.42",
+    "last_match_id": 9136659563,
+    "last_updated_iso": "2026-12-29T21:36:28.022555+00:00"
   },
   {
     "slot_id": 8,
@@ -688,66 +619,66 @@
       3
     ],
     "hero_stats": {
-      "Ogre Magi": {
-        "hero_name": "Ogre Magi",
-        "games": 18,
-        "wins": 9,
-        "patch_games": 18,
-        "patch_wins": 9
-      },
       "Warlock": {
         "hero_name": "Warlock",
-        "games": 31,
-        "wins": 15,
-        "patch_games": 31,
-        "patch_wins": 15
+        "games": 3,
+        "wins": 2,
+        "patch_games": 3,
+        "patch_wins": 2
+      },
+      "Ogre Magi": {
+        "hero_name": "Ogre Magi",
+        "games": 6,
+        "wins": 4,
+        "patch_games": 6,
+        "patch_wins": 4
       },
       "Venomancer": {
         "hero_name": "Venomancer",
-        "games": 13,
-        "wins": 5,
-        "patch_games": 13,
-        "patch_wins": 5
-      },
-      "Crystal Maiden": {
-        "hero_name": "Crystal Maiden",
-        "games": 9,
-        "wins": 5,
-        "patch_games": 9,
-        "patch_wins": 5
+        "games": 5,
+        "wins": 2,
+        "patch_games": 5,
+        "patch_wins": 2
       },
       "Lich": {
         "hero_name": "Lich",
-        "games": 11,
-        "wins": 6,
-        "patch_games": 11,
-        "patch_wins": 6
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
+      },
+      "Crystal Maiden": {
+        "hero_name": "Crystal Maiden",
+        "games": 4,
+        "wins": 2,
+        "patch_games": 4,
+        "patch_wins": 2
       },
       "Keeper of the Light": {
         "hero_name": "Keeper of the Light",
-        "games": 7,
-        "wins": 4,
-        "patch_games": 7,
-        "patch_wins": 4
-      },
-      "Lion": {
-        "hero_name": "Lion",
-        "games": 6,
-        "wins": 3,
-        "patch_games": 6,
-        "patch_wins": 3
+        "games": 3,
+        "wins": 2,
+        "patch_games": 3,
+        "patch_wins": 2
       },
       "Underlord": {
         "hero_name": "Underlord",
-        "games": 7,
-        "wins": 4,
-        "patch_games": 7,
-        "patch_wins": 4
+        "games": 3,
+        "wins": 2,
+        "patch_games": 3,
+        "patch_wins": 2
+      },
+      "Lion": {
+        "hero_name": "Lion",
+        "games": 2,
+        "wins": 1,
+        "patch_games": 2,
+        "patch_wins": 1
       }
     },
-    "last_synced_patch": "7.41",
-    "last_match_id": 9037527929,
-    "last_updated_iso": "2026-10-31T02:32:05.658950+00:00"
+    "last_synced_patch": "7.42",
+    "last_match_id": 9136659563,
+    "last_updated_iso": "2026-12-29T21:36:29.338745+00:00"
   },
   {
     "slot_id": 9,
@@ -770,65 +701,65 @@
       1
     ],
     "hero_stats": {
+      "Sniper": {
+        "hero_name": "Sniper",
+        "games": 4,
+        "wins": 1,
+        "patch_games": 4,
+        "patch_wins": 1
+      },
       "Huskar": {
         "hero_name": "Huskar",
-        "games": 105,
-        "wins": 51,
-        "patch_games": 105,
-        "patch_wins": 51
-      },
-      "Magnus": {
-        "hero_name": "Magnus",
-        "games": 48,
-        "wins": 21,
-        "patch_games": 48,
-        "patch_wins": 21
+        "games": 6,
+        "wins": 6,
+        "patch_games": 6,
+        "patch_wins": 6
       },
       "Viper": {
         "hero_name": "Viper",
-        "games": 74,
-        "wins": 43,
-        "patch_games": 74,
-        "patch_wins": 43
-      },
-      "Dawnbreaker": {
-        "hero_name": "Dawnbreaker",
-        "games": 20,
-        "wins": 9,
-        "patch_games": 20,
-        "patch_wins": 9
-      },
-      "Sniper": {
-        "hero_name": "Sniper",
-        "games": 96,
-        "wins": 54,
-        "patch_games": 96,
-        "patch_wins": 54
-      },
-      "Drow Ranger": {
-        "hero_name": "Drow Ranger",
-        "games": 23,
+        "games": 6,
         "wins": 6,
-        "patch_games": 23,
+        "patch_games": 6,
+        "patch_wins": 6
+      },
+      "Magnus": {
+        "hero_name": "Magnus",
+        "games": 6,
+        "wins": 6,
+        "patch_games": 6,
         "patch_wins": 6
       },
       "Skywrath Mage": {
         "hero_name": "Skywrath Mage",
-        "games": 40,
-        "wins": 18,
-        "patch_games": 40,
-        "patch_wins": 18
+        "games": 6,
+        "wins": 6,
+        "patch_games": 6,
+        "patch_wins": 6
+      },
+      "Drow Ranger": {
+        "hero_name": "Drow Ranger",
+        "games": 6,
+        "wins": 2,
+        "patch_games": 6,
+        "patch_wins": 2
+      },
+      "Dawnbreaker": {
+        "hero_name": "Dawnbreaker",
+        "games": 6,
+        "wins": 4,
+        "patch_games": 6,
+        "patch_wins": 4
       },
       "Medusa": {
         "hero_name": "Medusa",
-        "games": 16,
-        "wins": 7,
-        "patch_games": 16,
-        "patch_wins": 7
+        "games": 6,
+        "wins": 3,
+        "patch_games": 6,
+        "patch_wins": 3
       }
     },
-    "last_synced_patch": "7.41",
-    "last_match_id": 9069330036,
-    "last_updated_iso": "2026-10-31T02:32:08.058751+00:00"
+    "last_synced_patch": "7.42",
+    "last_match_id": 9153588764,
+    "last_updated_iso": "2026-12-29T21:36:30.581082+00:00"
   }
 ]

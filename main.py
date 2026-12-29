@@ -50,6 +50,25 @@ def main() -> int:
         help="Record deduplicated draft keyframes & telemetry.jsonl into the given directory.",
     )
     parser.add_argument(
+        "--replay",
+        type=str,
+        default=None,
+        help="Replay a recorded draft session directory via ReplayVerifier and print accuracy/latency.",
+    )
+    parser.add_argument(
+        "--record-live",
+        nargs="?",
+        const="data/cache/recordings/live_cli",
+        default=None,
+        help="Record deduplicated keyframes directly from a live Dota 2 draft window (capped at 400 frames).",
+    )
+    parser.add_argument(
+        "--max-steps",
+        type=int,
+        default=0,
+        help="Optional step ceiling for --record-live (0 = default MAX_LIVE_SCAN_STEPS).",
+    )
+    parser.add_argument(
         "--debug-vision",
         action="store_true",
         help="Save annotated debug vision overlay PNGs into data/cache/debug_vision/.",
@@ -97,6 +116,80 @@ def main() -> int:
             return 0
 
     if args.check_only:
+        return 0
+
+    if args.replay:
+        from pathlib import Path
+        from src.replay_verifier import ReplayVerifier
+
+        verifier = ReplayVerifier()
+        try:
+            metrics = verifier.run_replay(Path(args.replay), provider.players)
+            print(metrics.summary())
+            if metrics.mismatches:
+                print(f"\nMismatches ({len(metrics.mismatches)}):")
+                for mm in metrics.mismatches:
+                    print(f"  - {mm}")
+                return 1
+            print("ZERO MISMATCHES")
+            return 0
+        finally:
+            verifier.close()
+
+    if args.record_live:
+        from pathlib import Path
+        from src.recorder import DraftSessionRecorder
+        from src.screen_scanner import MAX_LIVE_SCAN_STEPS
+
+        out_dir = Path(args.record_live)
+        step_cap = args.max_steps if args.max_steps and args.max_steps > 0 else MAX_LIVE_SCAN_STEPS
+        scanner = ScreenScanner()
+        recorder = DraftSessionRecorder(out_dir, max_frames=400, portrait_source="live_capture")
+        debug_dir = Path("data/cache/debug_vision") if args.debug_vision else None
+        draft = DraftState()
+        done_event = threading.Event()
+
+        def on_live_tick(updated_draft: DraftState, scan_res: ScanResult) -> None:
+            ev = f" | {' ; '.join(scan_res.new_events[-2:])}" if scan_res.new_events else ""
+            print(
+                f"[Step #{scan_res.step_index:03d}] Saved: {recorder.saved_frame_count} | "
+                f"{scan_res.timings.format_compact()} | {scan_res.message}{ev}"
+            )
+
+        def on_live_done(msg: str) -> None:
+            print(f"\n{msg}")
+            done_event.set()
+
+        session = LiveDraftScanSession(
+            scanner=scanner,
+            duration_seconds=180.0,
+            interval_seconds=0.5,
+            max_steps=step_cap,
+        )
+        print(f"Recording live Dota 2 draft to {out_dir} (max_steps={step_cap}, max_frames=400). Press Ctrl+C to stop.")
+        session.start(
+            mapped_players=provider.players,
+            get_draft_state=lambda: draft,
+            on_tick=on_live_tick,
+            on_complete=on_live_done,
+            get_recorder=lambda: recorder,
+            debug_vision_dir=debug_dir,
+        )
+        try:
+            while not done_event.wait(timeout=0.5):
+                pass
+        except KeyboardInterrupt:
+            print("\nStopping live recording...")
+            session.stop()
+            done_event.wait(timeout=5.0)
+        finally:
+            saved_dir = recorder.finalize()
+            scanner.close()
+        print(f"Saved recording ({recorder.saved_frame_count} keyframes) to {saved_dir}")
+        if recorder.saved_frame_count == 0:
+            print("WARNING: 0 keyframes captured. Ensure Dota 2 was visible and on-screen.")
+        else:
+            print(f"Next step — verify with: python main.py --replay {saved_dir}")
         return 0
 
     if args.backtest:

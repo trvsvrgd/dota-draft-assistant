@@ -156,6 +156,22 @@ class ReplayVerifier:
         else:
             _manifest = {}
 
+        # Match procedural replay fixtures cleanly even when workspace CDN portraits are synced
+        orig_matcher = self.scanner.portrait_matcher
+        swapped_matcher = False
+        if (
+            _manifest.get("portrait_source") == "procedural"
+            and self._owns_scanner
+            and getattr(orig_matcher, "uses_cdn_portraits", False)
+        ):
+            from src.portrait_matcher import HeroPortraitMatcher
+
+            self.scanner.portrait_matcher = HeroPortraitMatcher(
+                cache_dir=self.scanner.cache_dir,
+                force_procedural=True,
+            )
+            swapped_matcher = True
+
         images: List[Image.Image] = []
         for gf in gt_frames:
             fpath = rdir / gf["filename"]
@@ -183,13 +199,20 @@ class ReplayVerifier:
                     f"Frame {idx + 1}: side pred={updated_draft.team_side} truth={truth.get('team_side')}"
                 )
 
-            # 2. Player slot accuracy
+            # 2. Player slot accuracy (accept persona rename if alias matches same MappedPlayer)
+            players_by_id = {p.slot_id: p for p in mapped_players}
             gt_players = truth.get("players_by_slot", {})
             for slot_str, expected_name in gt_players.items():
                 si = int(slot_str)
                 metrics.player_slot_total += 1
-                actual_name = updated_draft.allied_slots[si].detected_name
-                if actual_name == expected_name:
+                slot_obj = updated_draft.allied_slots[si]
+                actual_name = slot_obj.detected_name
+                mapped_p = players_by_id.get(slot_obj.player_slot_id) if slot_obj.player_slot_id else None
+                alias_match = bool(
+                    mapped_p
+                    and expected_name.strip().lower() in {n.strip().lower() for n in mapped_p.all_match_names()}
+                )
+                if actual_name == expected_name or alias_match:
                     metrics.player_slot_correct += 1
                 else:
                     metrics.mismatches.append(
@@ -270,18 +293,22 @@ class ReplayVerifier:
             interval_seconds=0.05,
             max_steps=len(images),
         )
-        session.start(
-            mapped_players=mapped_players,
-            get_draft_state=lambda: draft,
-            on_tick=on_tick,
-            on_complete=lambda _msg: done.set(),
-            frame_provider=lambda step, _el: images[min(step - 1, len(images) - 1)],
-        )
-        finished = done.wait(timeout=timeout_seconds)
-        if not finished:
-            session.stop()
-            raise TimeoutError(f"Replay verification timed out after {timeout_seconds}s")
-        return metrics
+        try:
+            session.start(
+                mapped_players=mapped_players,
+                get_draft_state=lambda: draft,
+                on_tick=on_tick,
+                on_complete=lambda _msg: done.set(),
+                frame_provider=lambda step, _el: images[min(step - 1, len(images) - 1)],
+            )
+            finished = done.wait(timeout=timeout_seconds)
+            if not finished:
+                session.stop()
+                raise TimeoutError(f"Replay verification timed out after {timeout_seconds}s")
+            return metrics
+        finally:
+            if swapped_matcher:
+                self.scanner.portrait_matcher = orig_matcher
 
     def close(self) -> None:
         if self._owns_scanner and self.scanner is not None:

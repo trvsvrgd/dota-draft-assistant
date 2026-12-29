@@ -185,6 +185,7 @@ class HeroRecommendation:
 class ScanTimings:
     """Per-stage latency telemetry (in milliseconds) for a single scan tick."""
     capture_ms: float = 0.0
+    geometry_ms: float = 0.0
     banner_ocr_ms: float = 0.0
     full_ocr_ms: float = 0.0
     portrait_match_ms: float = 0.0
@@ -198,6 +199,7 @@ class ScanTimings:
     def to_dict(self) -> Dict[str, Any]:
         return {
             "capture_ms": round(self.capture_ms, 2),
+            "geometry_ms": round(self.geometry_ms, 2),
             "banner_ocr_ms": round(self.banner_ocr_ms, 2),
             "full_ocr_ms": round(self.full_ocr_ms, 2),
             "portrait_match_ms": round(self.portrait_match_ms, 2),
@@ -215,8 +217,9 @@ class ScanTimings:
         lock_tag = " (locked)" if self.roster_locked else ""
         return (
             f"Tick: {self.total_tick_ms:.0f}ms "
-            f"[Cap {self.capture_ms:.0f}ms | Vision {vision_total:.0f}ms | "
-            f"OCR {ocr_total:.0f}ms{lock_tag} | Calc {self.engine_ms:.0f}ms]"
+            f"[Cap {self.capture_ms:.0f}ms | Geo {self.geometry_ms:.0f}ms | "
+            f"Vision {vision_total:.0f}ms | OCR {ocr_total:.0f}ms{lock_tag} | "
+            f"Calc {self.engine_ms:.0f}ms]"
         )
 
 

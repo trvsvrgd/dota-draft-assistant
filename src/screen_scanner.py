@@ -45,6 +45,13 @@ DIRE_SLOT_BOUNDS: List[Tuple[float, float]] = [
     (0.791, 0.864),  # Dire Slot 4
     (0.864, 0.938),  # Dire Slot 5
 ]
+# Real Dota 2 top-edge parallelogram slot bounds normalized to centered 16:9 HUD (verified on 3440x1440)
+REAL_DOTA_RADIANT_TOP_BOUNDS: List[Tuple[float, float]] = [
+    (0.1094 + i * 0.06445, 0.1645 + i * 0.06445) for i in range(5)
+]
+REAL_DOTA_DIRE_TOP_BOUNDS: List[Tuple[float, float]] = [
+    (0.5766 + i * 0.06445, 0.6316 + i * 0.06445) for i in range(5)
+]
 
 # Enable Per-Monitor DPI Awareness on Windows so multi-monitor coordinates are native physical pixels
 try:
@@ -116,6 +123,7 @@ class ScanResult:
     remaining_seconds: float = 0.0
     timings: ScanTimings = field(default_factory=ScanTimings)
     slot_visual_states: Dict[str, Dict[int, Dict[str, Any]]] = field(default_factory=dict)
+    draft_screen_detected: bool = False
 
 
 POWERSHELL_PERSISTENT_WINOCR_SCRIPT = r"""
@@ -453,6 +461,8 @@ class ScreenScanner:
         self.portrait_matcher = HeroPortraitMatcher(cache_dir=self.cache_dir)
         self._last_ban_boxes: List[Tuple[int, int, int, int, str, float]] = []
         self._last_geometry: Optional[Dict[str, Any]] = None
+        self._last_ban_card_thumb: Optional[np.ndarray] = None
+        self._last_ban_card_hero: Optional[str] = None
 
     def reset_session_state(self) -> None:
         """Resets roster locking & stabilization state for a new draft session."""
@@ -462,6 +472,8 @@ class ScreenScanner:
         self._ticks_since_roster_check = 0
         self._last_ban_boxes = []
         self._last_geometry = None
+        self._last_ban_card_thumb = None
+        self._last_ban_card_hero = None
 
     def close(self) -> None:
         """Releases persistent background OCR worker cleanly."""
@@ -540,13 +552,79 @@ class ScreenScanner:
             return monitors[0].bbox
         return None
 
+    @staticmethod
+    def _capture_bbox_win32(bbox: Tuple[int, int, int, int]) -> Optional[Image.Image]:
+        """Fast Win32 BitBlt capture of a screen rectangle (returns None on any failure)."""
+        left, top, right, bottom = bbox
+        w = int(right - left)
+        h = int(bottom - top)
+        if w <= 0 or h <= 0:
+            return None
+        hwnd = None
+        hwnd_dc = None
+        mfc_dc = None
+        save_dc = None
+        save_bitmap = None
+        try:
+            import win32con
+            import win32gui
+            import win32ui
+
+            hwnd = win32gui.GetDesktopWindow()
+            hwnd_dc = win32gui.GetWindowDC(hwnd)
+            mfc_dc = win32ui.CreateDCFromHandle(hwnd_dc)
+            save_dc = mfc_dc.CreateCompatibleDC()
+            save_bitmap = win32ui.CreateBitmap()
+            save_bitmap.CreateCompatibleBitmap(mfc_dc, w, h)
+            save_dc.SelectObject(save_bitmap)
+            save_dc.BitBlt((0, 0), (w, h), mfc_dc, (int(left), int(top)), win32con.SRCCOPY)
+            bmp_str = save_bitmap.GetBitmapBits(True)
+            img = Image.frombuffer("RGB", (w, h), bmp_str, "raw", "BGRX", 0, 1)
+            # Reject all-black invalid captures so caller can fall back to ImageGrab
+            extrema = img.convert("L").getextrema()
+            if extrema and extrema[1] == 0:
+                return None
+            return img
+        except Exception:
+            return None
+        finally:
+            try:
+                if save_bitmap is not None:
+                    import win32gui as _w32g
+
+                    _w32g.DeleteObject(save_bitmap.GetHandle())
+            except Exception:
+                pass
+            try:
+                if save_dc is not None:
+                    save_dc.DeleteDC()
+            except Exception:
+                pass
+            try:
+                if mfc_dc is not None:
+                    mfc_dc.DeleteDC()
+            except Exception:
+                pass
+            try:
+                if hwnd is not None and hwnd_dc is not None:
+                    import win32gui as _w32g
+
+                    _w32g.ReleaseDC(hwnd, hwnd_dc)
+            except Exception:
+                pass
+
     def capture_screen(
         self,
         bbox: Optional[Tuple[int, int, int, int]] = None,
         monitor_index: Optional[int] = None,
     ) -> Image.Image:
-        """Captures the target monitor or Dota 2 window across multi-monitor setups."""
+        """Captures the target monitor or Dota 2 window across multi-monitor setups.
+        Uses fast Win32 BitBlt first with PIL.ImageGrab fallback."""
         target_bbox = bbox or self.resolve_capture_bbox(monitor_index=monitor_index)
+        if target_bbox is not None:
+            fast_img = self._capture_bbox_win32(target_bbox)
+            if fast_img is not None:
+                return fast_img
         return ImageGrab.grab(bbox=target_bbox, all_screens=True)
 
     def preprocess_for_ocr(self, image: Image.Image) -> Image.Image:
@@ -598,30 +676,212 @@ class ScreenScanner:
         phrases.append(cur)
         return phrases
 
+    @staticmethod
+    def compute_slot_bar_positions(
+        image: Image.Image,
+        geom: Dict[str, Any],
+    ) -> Dict[str, List[str]]:
+        """Classifies each of the 10 real Dota 2 top-bar slots as 'TOP' (locked),
+        'BOT' (unpicked/hovered), or 'NONE' (loading/fade) in < 0.5 ms."""
+        w = int(geom["width"])
+        h = int(geom["height"])
+        shear_px = float(geom.get("shear_px", 0.0))
+        top_y0 = 0
+        top_y1 = max(4, int(round(0.0056 * h)))
+        bot_y0 = max(top_y1 + 2, int(round(0.0618 * h)))
+        bot_y1 = min(h, max(bot_y0 + 4, int(round(0.0667 * h))))
+
+        band_u8 = np.asarray(image.crop((0, top_y0, w, bot_y1)).convert("RGB"), dtype=np.uint8)
+        result: Dict[str, List[str]] = {"Radiant": [], "Dire": []}
+        rad_top = geom.get("rad_top_bounds", geom["rad_bounds"])
+        dire_top = geom.get("dire_top_bounds", geom["dire_bounds"])
+
+        for side, bounds, side_shear in (("Radiant", rad_top, +shear_px), ("Dire", dire_top, -shear_px)):
+            for x_lo, x_hi in bounds:
+                tx0 = max(0, int(round(w * x_lo)) + 8)
+                tx1 = min(w, int(round(w * x_hi)) - 8)
+                bx0 = max(0, int(round(w * x_lo + side_shear)) + 8)
+                bx1 = min(w, int(round(w * x_hi + side_shear)) - 8)
+                if tx1 <= tx0 or bx1 <= bx0:
+                    result[side].append("NONE")
+                    continue
+                t_strip = band_u8[top_y0:top_y1, tx0:tx1, :]
+                b_strip = band_u8[bot_y0:bot_y1, bx0:bx1, :]
+                t_sat = float((np.maximum(np.maximum(t_strip[:, :, 0], t_strip[:, :, 1]), t_strip[:, :, 2])
+                               - np.minimum(np.minimum(t_strip[:, :, 0], t_strip[:, :, 1]), t_strip[:, :, 2])).mean())
+                b_sat = float((np.maximum(np.maximum(b_strip[:, :, 0], b_strip[:, :, 1]), b_strip[:, :, 2])
+                               - np.minimum(np.minimum(b_strip[:, :, 0], b_strip[:, :, 1]), b_strip[:, :, 2])).mean())
+                if t_sat > 45.0:
+                    result[side].append("TOP")
+                elif b_sat > 40.0:
+                    result[side].append("BOT")
+                else:
+                    result[side].append("NONE")
+        return result
+
+    def _detect_real_dota_slanted_geometry(
+        self,
+        image: Image.Image,
+        sat: np.ndarray,
+        bright: np.ndarray,
+        stride: int,
+        w: int,
+        h: int,
+        hud_w: float,
+        hud_x0: float,
+        hud_left_min: int,
+        l_end: int,
+        r_start: int,
+    ) -> Optional[Dict[str, Any]]:
+        """Detects real Dota 2's slanted dual-row top draft bar (unpicked bars at y~0.061..0.066h,
+        locked bars at y~0..0.0055h) so 16:9 / 16:10 / 21:9 / 32:9 live clients de-skew accurately."""
+        eff_hud_w = float(sat.shape[1])
+        top_r1 = min(sat.shape[0], max(6, int(round(0.0065 * h))))
+        bot_r0 = max(top_r1 + 4, int(round(0.058 * h)))
+        bot_r1 = min(sat.shape[0], int(round(0.070 * h)))
+        if bot_r1 <= bot_r0 + 2:
+            return None
+
+        # Dire includes muted player colors (dark green/brown/olive), so use (sat>55 & bright>95)
+        bar_mask = (sat > 55) & (bright > 95)
+        min_cov = eff_hud_w * 0.14
+        top_l = int(bar_mask[:top_r1, :l_end].sum(axis=1).max())
+        top_r = int(bar_mask[:top_r1, r_start:].sum(axis=1).max())
+        bot_l = int(bar_mask[bot_r0:bot_r1, :l_end].sum(axis=1).max())
+        bot_r = int(bar_mask[bot_r0:bot_r1, r_start:].sum(axis=1).max())
+
+        left_ok = (top_l > min_cov) or (bot_l > min_cov)
+        right_ok = (top_r > min_cov) or (bot_r > min_cov)
+        if not (left_ok and right_ok):
+            return None
+
+        has_top_bar = (top_l > min_cov) or (top_r > min_cov)
+        is_real_layout = has_top_bar
+        if not is_real_layout:
+            # All 10 unpicked: distinguish real Dota 2 (bars start >= 0.095*hud_w with slot gaps)
+            # from synthetic mock (bars start at 0.062*hud_w, y=78..84 at 1080p).
+            row_bot = bar_mask[bot_r0:bot_r1, :l_end].mean(axis=0) > 0.35
+            xs_l = np.where(row_bot)[0]
+            if len(xs_l) > 20:
+                first_hud_norm = (float(xs_l[0]) * stride) / max(1.0, hud_w)
+                if first_hud_norm >= 0.095:
+                    is_real_layout = True
+
+        if not is_real_layout:
+            return None
+
+        shear_px = float(round(0.00903 * h))  # +13 px at 1440p (+9.75 px at 1080p)
+        rad_top_bounds = [
+            ((hud_x0 + a * hud_w) / float(w), (hud_x0 + b * hud_w) / float(w))
+            for a, b in REAL_DOTA_RADIANT_TOP_BOUNDS
+        ]
+        dire_top_bounds = [
+            ((hud_x0 + a * hud_w) / float(w), (hud_x0 + b * hud_w) / float(w))
+            for a, b in REAL_DOTA_DIRE_TOP_BOUNDS
+        ]
+        # Name banners sit below the bottom edge (shifted by +shear for Radiant, -shear for Dire)
+        rad_name_bounds = [(a + shear_px / float(w), b + shear_px / float(w)) for a, b in rad_top_bounds]
+        dire_name_bounds = [(a - shear_px / float(w), b - shear_px / float(w)) for a, b in dire_top_bounds]
+
+        locked_y0 = int(round(0.0056 * h))
+        locked_y1 = int(round(0.0660 * h))
+        hover_y0 = 0
+        hover_y1 = int(round(0.0604 * h))
+        name_y0 = int(round(0.070 * h))
+        name_y1 = int(round(0.094 * h))
+
+        geom: Dict[str, Any] = {
+            "width": w,
+            "height": h,
+            "hud_w": hud_w,
+            "hud_x0": hud_x0,
+            "slanted": True,
+            "shear_px": shear_px,
+            "first_bar_y": int(round(0.0618 * h)),
+            "rad_top_bounds": rad_top_bounds,
+            "dire_top_bounds": dire_top_bounds,
+            "rad_bounds": rad_name_bounds,
+            "dire_bounds": dire_name_bounds,
+            "name_y0": name_y0,
+            "name_y1": name_y1,
+            "portrait_y0": locked_y0,
+            "portrait_y1": locked_y1,
+            "locked_portrait_y0": locked_y0,
+            "locked_portrait_y1": locked_y1,
+            "hover_portrait_y0": hover_y0,
+            "hover_portrait_y1": hover_y1,
+        }
+        geom["slot_bar_pos"] = self.compute_slot_bar_positions(image, geom)
+        return geom
+
     def extract_top_bar_geometry(self, image: Image.Image) -> Optional[Dict[str, Any]]:
         """Detects the colored Radiant/Dire player bars and returns shared dynamic ROI bounds
-        for Banner OCR, HeroPortraitMatcher, and debug vision overlays across 1080p/1440p/4K/crops."""
+        for Banner OCR, HeroPortraitMatcher, and debug vision overlays across
+        16:9, 16:10, 21:9 (3440x1440), 32:9, and cropped banners."""
         try:
-            rgb_img = image.convert("RGB")
-            arr = np.array(rgb_img)
-            h, w, _ = arr.shape
+            w, h = image.size
             if w < 300 or h < 80:
                 return None
 
-            top_limit = min(h, max(45, int(h * 0.48)))
-            top_band = arr[:top_limit, :, :].astype(int)
-            sat = np.max(top_band, axis=2) - np.min(top_band, axis=2)
-            bright = np.max(top_band, axis=2)
+            # Crop ONLY the top band inside the centered 16:9 HUD BEFORE RGB/NumPy conversion
+            is_full_frame = h >= 600
+            top_limit = min(h, max(45, int(h * 0.16))) if is_full_frame else min(h, max(45, int(h * 0.48)))
+            hud_w = min(float(w), float(h) * (16.0 / 9.0))
+            hud_x0 = (float(w) - hud_w) * 0.5
+            hud_left_min = max(0, int(round(hud_x0)))
+            hud_right_max = min(w, int(round(hud_x0 + hud_w)))
+            left_end_rel = max(1, int(w * 0.48) - hud_left_min)
+            right_start_rel = max(0, int(w * 0.52) - hud_left_min)
+            hud_px_w = max(1, hud_right_max - hud_left_min)
+
+            # Downsample horizontally 2x for fast bar-row & span detection (< 15ms at 3440x1440)
+            top_rgb = image.crop((hud_left_min, 0, hud_right_max, top_limit)).convert("RGB")
+            raw_u8 = np.asarray(top_rgb, dtype=np.uint8)
+            stride = 2 if hud_px_w >= 1200 else 1
+            sub_u8 = raw_u8[:, ::stride, :]
+            eff_hud_w = float(sub_u8.shape[1])
+            l_end = max(1, left_end_rel // stride)
+            r_start = min(sub_u8.shape[1] - 1, right_start_rel // stride)
+
+            ch_r = sub_u8[:, :, 0]
+            ch_g = sub_u8[:, :, 1]
+            ch_b = sub_u8[:, :, 2]
+            c_max = np.maximum(np.maximum(ch_r, ch_g), ch_b)
+            c_min = np.minimum(np.minimum(ch_r, ch_g), ch_b)
+            sat = c_max - c_min
+            bright = c_max
+
+            # First check real Dota 2 slanted dual-row top bar (TOP locked / BOT unpicked bars)
+            if is_full_frame:
+                real_geom = self._detect_real_dota_slanted_geometry(
+                    image=image,
+                    sat=sat,
+                    bright=bright,
+                    stride=stride,
+                    w=w,
+                    h=h,
+                    hud_w=hud_w,
+                    hud_x0=hud_x0,
+                    hud_left_min=hud_left_min,
+                    l_end=l_end,
+                    r_start=r_start,
+                )
+                if real_geom is not None:
+                    return real_geom
+
             colored_mask = (sat > 65) & (bright > 105)
-            colored_row_counts = colored_mask.sum(axis=1)
-            bar_rows = np.where(colored_row_counts > (w * 0.18))[0]
+            row_left_col = colored_mask[:, :l_end].sum(axis=1)
+            row_right_col = colored_mask[:, r_start:].sum(axis=1)
+            if is_full_frame:
+                min_half_cov = eff_hud_w * 0.14
+                bar_rows = np.where((row_left_col > min_half_cov) & (row_right_col > min_half_cov))[0]
+            else:
+                bar_rows = np.where((row_left_col + row_right_col) > (eff_hud_w * 0.18))[0]
 
             if len(bar_rows) == 0:
                 return None
 
-            # Find all contiguous row clusters in the top band and score them to select the
-            # thin solid colored player-slot bar (sits immediately beneath hero portraits and
-            # spans both Radiant & Dire halves with high coverage & low row-to-row variance).
+            # Group contiguous rows into clusters in the upper header region
             clusters: List[List[int]] = []
             cur_cluster: List[int] = [int(bar_rows[0])]
             for r in bar_rows[1:]:
@@ -633,42 +893,47 @@ class ScreenScanner:
                     cur_cluster = [ri]
             clusters.append(cur_cluster)
 
-            # Restrict to clusters in the upper header region (if any exist)
-            header_limit = min(top_limit, max(120, int(h * 0.25)))
+            header_limit = min(top_limit, max(120, int(h * 0.16)))
             header_clusters = [c for c in clusters if c[0] < header_limit] or clusters
 
             best_bar_y: Optional[int] = None
             best_bar_score: float = -1.0
 
-            # First check specifically for the crisp thin player color bar signature
-            left_end = int(w * 0.48)
-            right_start = int(w * 0.52)
+            # Vectorized solid player-slot bar check (only evaluate candidate rows!)
             solid_mask = (sat > 110) & (bright > 140)
-            for y in range(max(0, header_limit - 1)):
-                lc = int(solid_mask[y, :left_end].sum())
-                rc = int(solid_mask[y, right_start:].sum())
-                if lc > w * 0.18 and rc > w * 0.18:
-                    # Check row flatness with next row (solid bars have very small dy)
-                    dy = float(np.mean(np.abs(top_band[y + 1] - top_band[y])))
-                    cov = float(lc + rc) / float(w)
-                    # Favor maximal horizontal coverage and near-zero vertical gradient
-                    sc = cov * 100.0 - dy * 1.5
-                    if sc > best_bar_score:
-                        best_bar_score = sc
-                        best_bar_y = y
+            min_solid_cov = eff_hud_w * 0.16
+            s_left = solid_mask[: max(1, header_limit - 1), :l_end].sum(axis=1)
+            s_right = solid_mask[: max(1, header_limit - 1), r_start:].sum(axis=1)
+            cand_ys = np.where((s_left > min_solid_cov) & (s_right > min_solid_cov))[0]
+            for y_np in cand_ys:
+                y = int(y_np)
+                r0 = sub_u8[y, :, :].astype(np.int16)
+                r1 = sub_u8[y + 1, :, :].astype(np.int16)
+                dy = float(np.mean(np.abs(r1 - r0)))
+                cov = float(s_left[y] + s_right[y]) / max(1.0, eff_hud_w)
+                sc = cov * 100.0 - dy * 1.5
+                if sc > best_bar_score:
+                    best_bar_score = sc
+                    best_bar_y = y
 
             if best_bar_y is not None:
-                # Walk up to the exact top edge of this solid bar band
                 first_bar_y = best_bar_y
                 for r in range(best_bar_y - 1, max(0, best_bar_y - 12) - 1, -1):
-                    lc = int(solid_mask[r, :left_end].sum())
-                    rc = int(solid_mask[r, right_start:].sum())
-                    if lc > w * 0.16 and rc > w * 0.16 and float(np.mean(np.abs(top_band[r + 1] - top_band[r]))) < 18.0:
+                    r0 = sub_u8[r, :, :].astype(np.int16)
+                    r1 = sub_u8[r + 1, :, :].astype(np.int16)
+                    if (
+                        int(s_left[r]) > eff_hud_w * 0.14
+                        and int(s_right[r]) > eff_hud_w * 0.14
+                        and float(np.mean(np.abs(r1 - r0))) < 18.0
+                    ):
                         first_bar_y = r
                     else:
                         break
             else:
-                # Fallback for cropped/dimmer screenshots: pick the bottom-most peak cluster row
+                if is_full_frame:
+                    # On full-screen non-draft UIs (Lobby/Menu/Loading), require a crisp dual-sided bar
+                    return None
+                colored_row_counts = row_left_col + row_right_col
                 chosen = max(header_clusters, key=lambda c: max(int(colored_row_counts[r]) for r in c))
                 if len(chosen) > 16:
                     c_peak = max(int(colored_row_counts[r]) for r in chosen)
@@ -677,65 +942,76 @@ class ScreenScanner:
                 else:
                     first_bar_y = int(chosen[0])
 
-            # Dynamically determine the 5 Radiant slot X-bounds and 5 Dire slot X-bounds
-            band_end = min(top_limit, first_bar_y + max(10, int(0.015 * w)))
+            # Vertically scale ALL offsets by h (never w) so 16:9 / 16:10 / 21:9 / 32:9 align identically
+            band_end = min(top_limit, first_bar_y + max(10, int(0.026 * h)))
             col_mask = (
                 (sat[max(0, first_bar_y - 1) : band_end, :] > 60)
                 & (bright[max(0, first_bar_y - 1) : band_end, :] > 105)
             ).any(axis=0)
-            left_xs = np.where(col_mask[: int(w * 0.48)])[0]
-            right_xs = np.where(col_mask[int(w * 0.52) :])[0] + int(w * 0.52)
+            left_xs = (np.where(col_mask[:l_end])[0] * stride) + hud_left_min
+            right_xs = ((np.where(col_mask[r_start:])[0] + r_start) * stride) + hud_left_min
 
-            if len(left_xs) > 20 and len(right_xs) > 20:
-                rad_span = (left_xs[-1] - left_xs[0]) / float(w)
-                dire_span = (right_xs[-1] - right_xs[0]) / float(w)
-                full_5_span = max(rad_span, dire_span)
-                if 0.28 <= full_5_span <= 0.44:
-                    pitch = full_5_span / 5.0
-                    rad_start = (left_xs[-1] / float(w)) - full_5_span
-                    dire_start = (right_xs[-1] / float(w)) - full_5_span
+            def _centered_fallback_bounds() -> Tuple[List[Tuple[float, float]], List[Tuple[float, float]]]:
+                r_fb = [((hud_x0 + x_lo * hud_w) / float(w), (hud_x0 + x_hi * hud_w) / float(w)) for x_lo, x_hi in RADIANT_SLOT_BOUNDS]
+                d_fb = [((hud_x0 + x_lo * hud_w) / float(w), (hud_x0 + x_hi * hud_w) / float(w)) for x_lo, x_hi in DIRE_SLOT_BOUNDS]
+                return r_fb, d_fb
+
+            if len(left_xs) > 10 and len(right_xs) > 10:
+                rad_span_px = float(left_xs[-1] - left_xs[0])
+                dire_span_px = float(right_xs[-1] - right_xs[0])
+                full_5_span_hud = max(rad_span_px, dire_span_px) / max(1.0, hud_w)
+                if 0.26 <= full_5_span_hud <= 0.45:
+                    pitch_px = max(rad_span_px, dire_span_px) / 5.0
+                    rad_start_px = float(left_xs[-1]) - 5.0 * pitch_px
+                    dire_start_px = float(right_xs[-1]) - 5.0 * pitch_px
+                    pad = 0.003 * hud_w
                     rad_bounds = [
-                        (max(0.0, rad_start + i * pitch - 0.003), min(0.49, rad_start + (i + 1) * pitch + 0.003))
+                        (
+                            max(0.0, (rad_start_px + i * pitch_px - pad) / float(w)),
+                            min(0.49, (rad_start_px + (i + 1) * pitch_px + pad) / float(w)),
+                        )
                         for i in range(5)
                     ]
                     dire_bounds = [
-                        (max(0.51, dire_start + i * pitch - 0.003), min(1.0, dire_start + (i + 1) * pitch + 0.003))
+                        (
+                            max(0.51, (dire_start_px + i * pitch_px - pad) / float(w)),
+                            min(1.0, (dire_start_px + (i + 1) * pitch_px + pad) / float(w)),
+                        )
                         for i in range(5)
                     ]
                 else:
-                    rad_bounds = list(RADIANT_SLOT_BOUNDS)
-                    dire_bounds = list(DIRE_SLOT_BOUNDS)
+                    rad_bounds, dire_bounds = _centered_fallback_bounds()
             else:
-                rad_bounds = list(RADIANT_SLOT_BOUNDS)
-                dire_bounds = list(DIRE_SLOT_BOUNDS)
+                rad_bounds, dire_bounds = _centered_fallback_bounds()
 
-            # Locate vertical strip name_y0..name_y1 containing the white/gray player name characters
-            search_top = min(h - 4, first_bar_y + max(3, int(0.004 * w)))
-            search_bot = min(h, first_bar_y + max(18, int(0.028 * w)))
+            # Locate vertical strip name_y0..name_y1 containing player name characters (scaled by h)
+            search_top = min(top_limit - 4, first_bar_y + max(3, int(0.007 * h)))
+            search_bot = min(top_limit, first_bar_y + max(18, int(0.050 * h)))
             if search_bot <= search_top + 4:
                 return None
 
-            sub_search = arr[search_top:search_bot, :, :].astype(int)
-            min_ch_full = np.min(sub_search, axis=2)
-            sat_sub = np.max(sub_search, axis=2) - min_ch_full
+            min_ch_full = c_min[search_top:search_bot, :]
+            sat_sub = sat[search_top:search_bot, :]
             white_counts = ((min_ch_full > 120) & (sat_sub < 70)).sum(axis=1)
             if len(white_counts) > 0 and white_counts.max() >= 10:
                 active_rows = np.where(white_counts >= max(8, white_counts.max() * 0.30))[0]
                 y_center = search_top + int(round(float(np.mean(active_rows))))
-                name_y0 = max(0, y_center - max(6, int(0.010 * w)))
-                name_y1 = min(h, y_center + max(6, int(0.007 * w)))
+                name_y0 = max(0, y_center - max(6, int(0.018 * h)))
+                name_y1 = min(h, y_center + max(6, int(0.012 * h)))
             else:
-                name_y0 = max(0, first_bar_y + int(0.005 * w))
-                name_y1 = min(h, first_bar_y + int(0.023 * w))
+                name_y0 = max(0, first_bar_y + int(0.009 * h))
+                name_y1 = min(h, first_bar_y + int(0.041 * h))
 
-            # Portrait box sits immediately above the colored slot bar
-            portrait_h = max(24, int(round(0.032 * w)))
+            # Portrait box sits immediately above the colored slot bar (scaled by h)
+            portrait_h = max(24, int(round(0.056 * h)))
             portrait_y1 = max(2, first_bar_y - 1)
             portrait_y0 = max(0, portrait_y1 - portrait_h)
 
             return {
                 "width": w,
                 "height": h,
+                "hud_w": hud_w,
+                "hud_x0": hud_x0,
                 "first_bar_y": first_bar_y,
                 "rad_bounds": rad_bounds,
                 "dire_bounds": dire_bounds,
@@ -1052,6 +1328,9 @@ class ScreenScanner:
         cleaned = cls.clean_player_ocr_text(ocr_text)
         if len(cleaned) < 2:
             return None
+        # Reject short numeric OCR noise (e.g. '34' from glyphs) so it never matches Steam32 IDs
+        if cleaned.isdigit() and len(cleaned) < 6:
+            return None
 
         best_player: Optional[MappedPlayer] = None
         best_score: float = 0.0
@@ -1075,8 +1354,8 @@ class ScreenScanner:
                     next_ch = cleaned[len(cand_clean) : len(cand_clean) + 1]
                     if len(cand_clean) >= 6 or next_ch == "" or next_ch == " ":
                         score = 0.95
-                # 2. Substring containment for distinct names (>= 5 chars)
-                elif len(cand_clean) >= 5 and (cand_clean in cleaned or cleaned in cand_clean):
+                # 2. Substring containment for distinct names (both sides guarded at >= 5 chars)
+                elif (len(cand_clean) >= 5 and cand_clean in cleaned) or (len(cleaned) >= 5 and cleaned in cand_clean):
                     score = 0.92
                 # 3. Distinct token match (e.g. 'cannibal', 'dominos', 'gorter', 'corter', 'kombat', 'jeremytodd', 'gir')
                 else:
@@ -1085,7 +1364,11 @@ class ScreenScanner:
                         if (len(c_tok) >= 4 or c_tok == "gir") and c_tok in cleaned_tokens:
                             score = max(score, 0.91)
                     if score < threshold:
-                        score = max(score, difflib.SequenceMatcher(None, cleaned, cand_clean).ratio())
+                        # Avoid short anagram false positives (e.g. 'andr' -> 'rand' = 0.75)
+                        eff_thr = 0.86 if (len(cleaned) <= 4 or len(cand_clean) <= 4) else threshold
+                        ratio = difflib.SequenceMatcher(None, cleaned, cand_clean).ratio()
+                        if ratio >= eff_thr:
+                            score = max(score, ratio)
 
                 if score > best_score and score >= threshold:
                     best_score = score
@@ -1391,18 +1674,110 @@ class ScreenScanner:
         res.timings.total_tick_ms = (time.perf_counter() - t0) * 1000.0
         return draft, res
 
+    def _detect_hero_card_ban(
+        self,
+        image: Image.Image,
+    ) -> Optional[Tuple[str, Tuple[int, int, int, int], float]]:
+        """Detects Dota 2's pre-draft 'Hero Banned' orange-red circle-slash stamp on the right
+        hero card and reads the hero name (autocontrast for dimmed gray text + card thumbnail cache)."""
+        w, h = image.size
+        if w < 1000 or h < 600:
+            return None
+
+        hud_w = min(float(w), float(h) * (16.0 / 9.0))
+        hud_x0 = (float(w) - hud_w) * 0.5
+        sx0 = int(round(hud_x0 + 0.745 * hud_w))
+        sx1 = int(round(hud_x0 + 0.855 * hud_w))
+        sy0 = int(round(0.395 * h))
+        sy1 = int(round(0.560 * h))
+        if sx1 <= sx0 + 10 or sy1 <= sy0 + 10:
+            return None
+
+        stamp_arr = np.asarray(image.crop((sx0, sy0, sx1, sy1)).convert("RGB"), dtype=np.int16)
+        r = stamp_arr[:, :, 0]
+        g = stamp_arr[:, :, 1]
+        b = stamp_arr[:, :, 2]
+        ring = (r > 165) & ((r - b) > 110) & (g < 95)
+        ring_frac = float(ring.mean())
+        if ring_frac <= 0.06:
+            return None
+
+        hh, ww = ring.shape
+        min_quad = min(
+            float(ring[: hh // 2, : ww // 2].mean()),
+            float(ring[: hh // 2, ww // 2 :].mean()),
+            float(ring[hh // 2 :, : ww // 2].mean()),
+            float(ring[hh // 2 :, ww // 2 :].mean()),
+        )
+        if min_quad <= 0.04:
+            return None
+
+        # Hero Card title box (with thumbnail cache so consecutive identical ban frames cost ~0ms OCR)
+        tx0 = int(round(hud_x0 + 0.708 * hud_w))
+        tx1 = int(round(hud_x0 + 0.885 * hud_w))
+        ty0 = int(round(0.165 * h))
+        ty1 = int(round(0.218 * h))
+        title_crop = image.crop((tx0, ty0, tx1, ty1)).convert("L")
+        thumb = np.asarray(title_crop.resize((64, 16), Image.Resampling.BILINEAR), dtype=np.float32)
+        if (
+            self._last_ban_card_thumb is not None
+            and self._last_ban_card_hero is not None
+            and float(np.mean(np.abs(thumb - self._last_ban_card_thumb))) < 2.5
+        ):
+            return self._last_ban_card_hero, (sx0, sy0, sx1, sy1), ring_frac
+
+        # Autocontrast dimmed gray hero name text + invert + upscale 3x with padding for WinRT OCR
+        hero_name: Optional[str] = None
+        for invert in (True, False):
+            gray = ImageOps.autocontrast(title_crop, cutoff=1)
+            if invert:
+                gray = ImageOps.invert(gray)
+            up = gray.resize((gray.width * 3, gray.height * 3), Image.Resampling.BICUBIC)
+            pad_val = 255 if invert else 0
+            padded = ImageOps.expand(up, border=24, fill=pad_val)
+            out_path = str(self.cache_dir / "ocr_ban_card.png")
+            padded.save(out_path, format="PNG")
+            wbs = self._run_windows_native_ocr(out_path, padded.width, padded.height)
+            txt = " ".join(wb.text for wb in wbs).strip()
+            if txt:
+                cand = self.match_hero_name(txt)
+                if cand:
+                    hero_name = cand
+                    break
+
+        if hero_name is not None:
+            self._last_ban_card_thumb = thumb
+            self._last_ban_card_hero = hero_name
+            return hero_name, (sx0, sy0, sx1, sy1), ring_frac
+        return None
+
     def _detect_visual_bans(
         self,
         image: Image.Image,
         geometry: Optional[Dict[str, Any]] = None,
     ) -> Tuple[List[str], List[Tuple[int, int, int, int, str, float]]]:
-        """Scans the Turbo ban strip below the top player banners for red-slashed / red-bordered
-        portrait tiles and matches each crop via HeroPortraitMatcher.match_banned_crop()."""
+        """Scans for both:
+        1. Real Dota 2 pre-draft 'Hero Banned' orange-red circle-slash card stamp.
+        2. Turbo ban strip red-slashed portrait tiles below the top player banners."""
         try:
-            # Crop the narrow ban strip FIRST before NumPy conversion (10x faster than full 1080p array)
             w, h = image.size
             if w < 300 or h < 200:
                 return [], []
+
+            banned_names: List[str] = []
+            ban_boxes: List[Tuple[int, int, int, int, str, float]] = []
+
+            # 1. Real Dota 2 'Hero Banned' stamp on the right hero preview card
+            card_ban = self._detect_hero_card_ban(image)
+            if card_ban is not None:
+                b_hero, (bx0, by0, bx1, by1), b_conf = card_ban
+                banned_names.append(b_hero)
+                ban_boxes.append((bx0, by0, bx1, by1, b_hero, b_conf))
+
+            # On real Dota 2 slanted drafts, the hero grid sits right below the top banners
+            # (skipping the synthetic mock ban-strip tile matcher prevents false hero-grid bans!)
+            if geometry and geometry.get("slanted", False):
+                return banned_names, ban_boxes
 
             if geometry and geometry.get("name_y1"):
                 strip_y0 = min(h - 20, max(int(h * 0.125), int(geometry["name_y1"]) + int(0.025 * h)))
@@ -1411,7 +1786,7 @@ class ScreenScanner:
                 strip_y0 = int(h * 0.145)
                 strip_y1 = int(h * 0.235)
             if strip_y1 - strip_y0 < 20:
-                return [], []
+                return banned_names, ban_boxes
 
             rgb_strip = image.crop((0, strip_y0, w, strip_y1)).convert("RGB")
             strip = np.asarray(rgb_strip, dtype=np.int16)
@@ -1421,7 +1796,7 @@ class ScreenScanner:
             col_counts = red_mask.sum(axis=0)
             active_cols = np.where(col_counts >= 4)[0]
             if len(active_cols) == 0:
-                return [], []
+                return banned_names, ban_boxes
 
             # Split contiguous horizontal runs separated by gaps > 10 px
             segments: List[Tuple[int, int]] = []
@@ -1437,8 +1812,6 @@ class ScreenScanner:
             if prev_x - seg_start >= 36:
                 segments.append((seg_start, prev_x))
 
-            banned_names: List[str] = []
-            ban_boxes: List[Tuple[int, int, int, int, str, float]] = []
             for x0, x1 in segments[:12]:
                 sub_red = red_mask[:, x0 : x1 + 1]
                 row_counts = sub_red.sum(axis=1)
@@ -1548,6 +1921,7 @@ class ScreenScanner:
 
         # Reuse cached top-bar geometry on steady-state ticks (same resolution & roster locked)
         w_img, h_img = image.size
+        t_geo = time.perf_counter()
         if (
             not should_run_banner_ocr
             and self._last_geometry is not None
@@ -1555,9 +1929,27 @@ class ScreenScanner:
             and self._last_geometry.get("height") == h_img
         ):
             geom = self._last_geometry
+            if geom.get("slanted", False):
+                geom["slot_bar_pos"] = self.compute_slot_bar_positions(image, geom)
         else:
             geom = self.extract_top_bar_geometry(image)
             self._last_geometry = geom
+        timings.geometry_ms = (time.perf_counter() - t_geo) * 1000.0
+
+        # Non-draft full-screen gate: on Lobby/Main Menu/Loading screens, skip OCR & avoid false matches
+        if geom is None and w_img >= 1000 and h_img >= 600:
+            timings.full_ocr_ms = 0.0
+            timings.banner_ocr_ms = 0.0
+            timings.roster_locked = self._roster_locked
+            timings.total_tick_ms = (time.perf_counter() - t_start) * 1000.0
+            return draft, ScanResult(
+                success=True,
+                detected_side=draft.team_side,
+                draft_changed=False,
+                draft_screen_detected=False,
+                message="Waiting for Dota 2 Hero Selection / Draft screen (top bar not detected).",
+                timings=timings,
+            )
 
         banner_boxes: List[OcrWordBox] = []
         if should_run_banner_ocr:
@@ -1565,7 +1957,7 @@ class ScreenScanner:
             banner_boxes = self._extract_top_banner_boxes(image, geometry=geom)
             timings.banner_ocr_ms = (time.perf_counter() - t_b) * 1000.0
 
-        # If geometry is missing (non-standard/minimal screenshot), fall back to top-26% OCR
+        # If geometry is missing on smaller/cropped images, fall back to top-26% OCR
         if geom is None:
             t_f = time.perf_counter()
             w_orig, h_orig = image.size
@@ -1596,6 +1988,7 @@ class ScreenScanner:
             timings.roster_locked = self._roster_locked
             timings.total_tick_ms = (time.perf_counter() - t_start) * 1000.0
             res.timings = timings
+            res.draft_screen_detected = False
             return draft, res
 
         # Fast visual path: skip full-screen OCR completely!
@@ -1723,10 +2116,37 @@ class ScreenScanner:
             message=msg,
             timings=timings,
             slot_visual_states=slot_visual_states,
+            draft_screen_detected=True,
         )
 
     @staticmethod
+    def _clip_text_to_width(
+        draw: ImageDraw.ImageDraw,
+        text: str,
+        font: Any,
+        max_px: int,
+    ) -> str:
+        """Clips text with ellipsis so long display names never bleed into adjacent player slots."""
+        if not text or max_px <= 12:
+            return ""
+        try:
+            if draw.textlength(text, font=font) <= max_px:
+                return text
+        except Exception:
+            return text
+        trimmed = text
+        while len(trimmed) > 3:
+            trimmed = trimmed[:-1].rstrip()
+            cand = trimmed + "..."
+            try:
+                if draw.textlength(cand, font=font) <= max_px:
+                    return cand
+            except Exception:
+                return cand
+        return trimmed
+
     def create_mock_draft_screenshot(
+        self,
         mapped_players: List[MappedPlayer],
         side: str = "Radiant",
         locked_heroes_by_slot: Optional[Dict[int, str]] = None,
@@ -1736,20 +2156,24 @@ class ScreenScanner:
         player_names_override: Optional[List[str]] = None,
         portrait_matcher: Optional[HeroPortraitMatcher] = None,
         ban_notification_hero: Optional[str] = None,
+        canvas_size: Tuple[int, int] = (1920, 1080),
     ) -> Image.Image:
-        """Generates a realistic 1920x1080 Dota 2 Turbo Draft screen image with:
-        - Actual cached/procedural hero portrait thumbnails in the top-bar boxes
-          (full saturation for locked picks, desaturated/dimmed for hovered picks).
-        - Colored player slot bars + player names (only text below the bar, matching real Dota 2).
+        """Generates a realistic Dota 2 Turbo Draft screen image (supports 16:9 and 21:9 ultrawide):
+        - Actual cached/procedural hero portrait thumbnails using self.portrait_matcher by default.
+        - Colored player slot bars + width-clipped player names (matching real Dota 2 truncation).
         - Turbo ban strip with red-tinted, red-slashed portrait tiles."""
-        w, h = 1920, 1080
+        w, h = int(canvas_size[0]), int(canvas_size[1])
         img = Image.new("RGB", (w, h), color=(18, 22, 28))
         draw = ImageDraw.Draw(img)
-        matcher = portrait_matcher or HeroPortraitMatcher()
+        matcher = portrait_matcher or self.portrait_matcher
+
+        hud_w = min(float(w), float(h) * (16.0 / 9.0))
+        hud_x0 = (float(w) - hud_w) * 0.5
+        scale_y = float(h) / 1080.0
 
         try:
-            font_med = ImageFont.truetype("arial.ttf", 16)
-            font_banner = ImageFont.truetype("arial.ttf", 22)
+            font_med = ImageFont.truetype("arial.ttf", max(12, int(round(16 * scale_y))))
+            font_banner = ImageFont.truetype("arial.ttf", max(14, int(round(22 * scale_y))))
         except Exception:
             font_med = ImageFont.load_default()
             font_banner = ImageFont.load_default()
@@ -1797,22 +2221,27 @@ class ScreenScanner:
         for i in range(5):
             r_lo, r_hi = RADIANT_SLOT_BOUNDS[i]
             d_lo, d_hi = DIRE_SLOT_BOUNDS[i]
-            rad_x = int(w * r_lo) + 4
-            rad_w = int(w * (r_hi - r_lo)) - 8
-            dire_x = int(w * d_lo) + 4
-            dire_w = int(w * (d_hi - d_lo)) - 8
-            py, ph = 18, 59
+            rad_x = int(round(hud_x0 + hud_w * r_lo)) + 4
+            rad_w = int(round(hud_w * (r_hi - r_lo))) - 8
+            dire_x = int(round(hud_x0 + hud_w * d_lo)) + 4
+            dire_w = int(round(hud_w * (d_hi - d_lo))) - 8
+            py = int(round(18 * scale_y))
+            ph = int(round(59 * scale_y))
+            bar_y0 = int(round(78 * scale_y))
+            bar_y1 = int(round(84 * scale_y))
+            name_y = int(round(92 * scale_y))
 
-            # Empty slot backgrounds + colored player bar at y=78..84
+            # Empty slot backgrounds + colored player bar
             draw.rectangle([rad_x, py, rad_x + rad_w, py + ph], fill=(32, 38, 46), outline=(55, 62, 70), width=1)
-            draw.rectangle([rad_x, 78, rad_x + rad_w, 84], fill=slot_colors[i])
+            draw.rectangle([rad_x, bar_y0, rad_x + rad_w, bar_y1], fill=slot_colors[i])
 
             draw.rectangle([dire_x, py, dire_x + dire_w, py + ph], fill=(32, 38, 46), outline=(55, 62, 70), width=1)
-            draw.rectangle([dire_x, 78, dire_x + dire_w, 84], fill=slot_colors[i])
+            draw.rectangle([dire_x, bar_y0, dire_x + dire_w, bar_y1], fill=slot_colors[i])
 
             if side == "Radiant":
                 if i < len(display_names):
-                    draw.text((rad_x + 4, 92), display_names[i], fill=(240, 245, 250), font=font_med)
+                    clipped = self._clip_text_to_width(draw, display_names[i], font_med, rad_w - 8)
+                    draw.text((rad_x + 4, name_y), clipped, fill=(240, 245, 250), font=font_med)
                 if i in locked_heroes_by_slot:
                     _paste_portrait(rad_x, py, rad_w, ph, locked_heroes_by_slot[i], "locked")
                 elif i in hovered_heroes_by_slot:
@@ -1821,7 +2250,8 @@ class ScreenScanner:
                     _paste_portrait(dire_x, py, dire_w, ph, enemy_heroes[i], "locked")
             else:
                 if i < len(display_names):
-                    draw.text((dire_x + 4, 92), display_names[i], fill=(240, 245, 250), font=font_med)
+                    clipped = self._clip_text_to_width(draw, display_names[i], font_med, dire_w - 8)
+                    draw.text((dire_x + 4, name_y), clipped, fill=(240, 245, 250), font=font_med)
                 if i in locked_heroes_by_slot:
                     _paste_portrait(dire_x, py, dire_w, ph, locked_heroes_by_slot[i], "locked")
                 elif i in hovered_heroes_by_slot:
@@ -1831,18 +2261,25 @@ class ScreenScanner:
 
         # Optional center ban notification banner
         if ban_notification_hero:
-            draw.rectangle([660, 122, 1260, 156], fill=(55, 18, 22), outline=(210, 55, 55), width=2)
+            bn_x0 = int(round(hud_x0 + hud_w * (660.0 / 1920.0)))
+            bn_x1 = int(round(hud_x0 + hud_w * (1260.0 / 1920.0)))
+            bn_y0 = int(round(122 * scale_y))
+            bn_y1 = int(round(156 * scale_y))
+            draw.rectangle([bn_x0, bn_y0, bn_x1, bn_y1], fill=(55, 18, 22), outline=(210, 55, 55), width=2)
             draw.text(
-                (690, 127),
+                (bn_x0 + 30, int(round(127 * scale_y))),
                 f"{ban_notification_hero.upper()} HAS BEEN BANNED",
                 fill=(255, 160, 160),
                 font=font_banner,
             )
 
-        # Render banned heroes in the Turbo ban strip below top banners (y = 172..222)
+        # Render banned heroes in the Turbo ban strip below top banners
+        ban_y = int(round(172 * scale_y))
+        ban_w = int(round(112 * scale_y))
+        ban_h = int(round(50 * scale_y))
         for b_idx, b_hero in enumerate(banned_heroes[:10]):
-            bx = 120 + b_idx * 168
-            _paste_portrait(bx, 172, 112, 50, b_hero, "banned")
+            bx = int(round(hud_x0 + (120 + b_idx * 168) * (hud_w / 1920.0)))
+            _paste_portrait(bx, ban_y, ban_w, ban_h, b_hero, "banned")
 
         return img
 
@@ -1886,6 +2323,12 @@ class ScreenScanner:
                     h_name = det.get("hero_name") or ""
                     conf = float(det.get("confidence", 0.0))
 
+                    d_bbox = det.get("bbox")
+                    if d_bbox and len(d_bbox) == 4:
+                        r_x0, r_y0, r_x1, r_y1 = [int(v) for v in d_bbox]
+                    else:
+                        r_x0, r_y0, r_x1, r_y1 = px0, py0, px1, py1
+
                     if state == "LOCKED":
                         color = (60, 225, 110)
                         label = f"{h_name} ({conf:.2f})"
@@ -1896,9 +2339,10 @@ class ScreenScanner:
                         color = (120, 130, 145)
                         label = "EMPTY"
 
-                    draw.rectangle([px0, py0, px1, py1], outline=color, width=2)
-                    draw.rectangle([px0, max(0, py0 - 16), px1, py0], fill=(12, 16, 22))
-                    draw.text((px0 + 3, max(0, py0 - 15)), label[:20], fill=color, font=font_sm)
+                    draw.rectangle([r_x0, r_y0, r_x1, r_y1], outline=color, width=2)
+                    lbl_y = max(0, r_y0 - 16) if r_y0 >= 16 else r_y1 + 1
+                    draw.rectangle([r_x0, lbl_y, r_x1, lbl_y + 15], fill=(12, 16, 22))
+                    draw.text((r_x0 + 3, lbl_y + 1), label[:20], fill=color, font=font_sm)
 
                     # Player name banner ROI
                     is_allied = side == draft_state.team_side
@@ -1968,14 +2412,15 @@ class LiveDraftScanSession:
         monitor_index: Optional[int] = None,
         frame_provider: Optional[Callable[[int, float], Image.Image]] = None,
         recorder: Optional[Any] = None,
+        get_recorder: Optional[Callable[[], Optional[Any]]] = None,
         debug_vision_dir: Optional[Path] = None,
     ) -> None:
         """Starts the 3-minute live continuous scan in a background thread.
         - Enforces both `self.duration_seconds` (180s) and `self.max_steps` (hard cap).
         - If `frame_provider` is given (e.g. for progressive simulation/testing), scans that image;
           otherwise captures the live target monitor.
-        - Optionally records deduplicated keyframes via `recorder` and writes annotated
-          debug vision PNGs into `debug_vision_dir`."""
+        - Optionally records deduplicated keyframes via `get_recorder()` / `recorder` and writes
+          annotated debug vision PNGs into `debug_vision_dir`."""
         if self.is_running:
             self.stop()
 
@@ -2001,6 +2446,7 @@ class LiveDraftScanSession:
 
                 try:
                     current_draft = get_draft_state()
+                    active_recorder = get_recorder() if get_recorder is not None else recorder
                     if frame_provider is not None:
                         captured_img = frame_provider(step, elapsed)
                         updated_draft, scan_res = self.scanner.scan_image(
@@ -2022,9 +2468,9 @@ class LiveDraftScanSession:
                     scan_res.elapsed_seconds = round(now_elapsed, 1)
                     scan_res.remaining_seconds = round(remaining, 1)
 
-                    if recorder is not None and captured_img is not None:
+                    if active_recorder is not None and captured_img is not None:
                         try:
-                            recorder.record_tick(captured_img, updated_draft, scan_res, step_index=step)
+                            active_recorder.record_tick(captured_img, updated_draft, scan_res, step_index=step)
                         except Exception:
                             pass
 
